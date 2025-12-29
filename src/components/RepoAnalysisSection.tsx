@@ -9,7 +9,7 @@ interface Repository {
   stars: number;
   language: string;
   strengths: string[];
-  improvements: string[];
+  improvements: string;
 }
 
 interface RepoAnalysisSectionProps {
@@ -104,16 +104,9 @@ export const RepoAnalysisSection = ({
                 <AlertCircle className="w-3 h-3" />
                 To Improve
               </span>
-              <ul className="space-y-1">
-                {repo.improvements.slice(0, 2).map((improvement, i) => (
-                  <li
-                    key={i}
-                    className="text-xs text-muted-foreground pl-4 relative before:absolute before:left-0 before:top-1.5 before:w-1.5 before:h-1.5 before:rounded-full before:bg-orange"
-                  >
-                    {improvement}
-                  </li>
-                ))}
-              </ul>
+              <p className="text-xs text-muted-foreground leading-relaxed">
+                {repo.improvements}
+              </p>
             </div>
           </GlassCard>
         ))}

@@ -1,26 +1,20 @@
-import { Search, Github, Menu } from "lucide-react";
-import { useState } from "react";
+import { Github, LogOut } from "lucide-react";
+import { NavLink } from "react-router-dom";
 
 interface HeaderProps {
-  username: string;
-  onUsernameChange: (username: string) => void;
-  onAnalyze: () => void;
-  isLoading: boolean;
+  user: any;
+  onLogout: () => void;
 }
 
 export const Header = ({
-  username,
-  onUsernameChange,
-  onAnalyze,
-  isLoading,
+  user,
+  onLogout,
 }: HeaderProps) => {
-  const [activeTab, setActiveTab] = useState("overview");
-
   const tabs = [
-    { id: "overview", label: "Overview" },
-    { id: "repos", label: "Repositories" },
-    { id: "suggestions", label: "Suggestions" },
-    { id: "projects", label: "Projects" },
+    { path: "/", label: "Overview" },
+    { path: "/repos", label: "Repositories" },
+    { path: "/suggestions", label: "Suggestions" },
+    { path: "/projects", label: "Projects" },
   ];
 
   return (
@@ -28,62 +22,56 @@ export const Header = ({
       <div className="flex items-center justify-between gap-4 flex-wrap">
         {/* Logo & Title */}
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-primary to-accent flex items-center justify-center">
-            <Github className="w-5 h-5 text-foreground" />
+          <img 
+            src="/logo.svg" 
+            alt="GitHub Insights Logo" 
+            className="w-10 h-10 rounded-xl glow-teal hover:scale-105 transition-transform duration-300" 
+          />
+          <div>
+            <h1 className="text-xl font-bold text-foreground">GitHub Insights</h1>
+            <p className="text-xs text-muted-foreground">AI-Powered Analysis</p>
           </div>
-          <h1 className="text-xl font-bold text-foreground hidden sm:block">
-            GitHub Profile Analyzer
-          </h1>
         </div>
 
-        {/* Navigation Tabs */}
-        <nav className="hidden md:flex items-center gap-1 glass-card rounded-full px-2 py-1.5">
-          {tabs.map((tab) => (
-            <button
-              key={tab.id}
-              onClick={() => setActiveTab(tab.id)}
-              className={`px-4 py-2 rounded-full text-sm font-medium transition-all duration-200 ${
-                activeTab === tab.id
-                  ? "bg-primary text-primary-foreground"
-                  : "text-muted-foreground hover:text-foreground hover:bg-secondary/50"
-              }`}
-            >
-              {tab.label}
-            </button>
-          ))}
-        </nav>
-
-        {/* Search Input */}
-        <div className="flex items-center gap-3">
-          <div className="relative">
-            <input
-              type="text"
-              placeholder="Enter GitHub username..."
-              value={username}
-              onChange={(e) => onUsernameChange(e.target.value)}
-              onKeyDown={(e) => e.key === "Enter" && onAnalyze()}
-              className="w-48 sm:w-64 h-10 pl-10 pr-4 rounded-xl bg-secondary/50 border border-border text-foreground placeholder:text-muted-foreground text-sm focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition-all"
+        {/* User Profile & Logout */}
+        <div className="flex items-center gap-4">
+          <div className="flex items-center gap-3 px-4 py-2 rounded-full bg-secondary/50 border border-white/5">
+            <img 
+              src={user?.photoURL || user?.avatarUrl} 
+              alt={user?.displayName || user?.name}
+              className="w-8 h-8 rounded-full border border-primary/20"
             />
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+            <span className="text-sm font-medium text-foreground hidden sm:block">
+              {user?.displayName || user?.name}
+            </span>
           </div>
           
           <button
-            onClick={onAnalyze}
-            disabled={isLoading || !username.trim()}
-            className="h-10 px-5 rounded-xl bg-gradient-to-r from-primary to-accent text-primary-foreground font-medium text-sm transition-all duration-200 hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
+            onClick={onLogout}
+            className="p-2 rounded-lg bg-secondary/50 hover:bg-destructive/20 hover:text-destructive transition-colors"
+            title="Logout"
           >
-            {isLoading ? (
-              <span className="animate-spin-slow">⟳</span>
-            ) : null}
-            Analyze
-          </button>
-
-          {/* Mobile menu */}
-          <button className="md:hidden w-10 h-10 rounded-xl bg-secondary/50 flex items-center justify-center">
-            <Menu className="w-5 h-5 text-foreground" />
+            <LogOut className="w-5 h-5" />
           </button>
         </div>
       </div>
+
+      {/* Navigation Tabs */}
+      <nav className="mt-8 flex items-center gap-2 overflow-x-auto pb-2 scrollbar-hide">
+        {tabs.map((tab) => (
+          <NavLink
+            key={tab.path}
+            to={tab.path}
+            className={({ isActive }) => `px-4 py-2 rounded-full text-sm font-medium transition-all whitespace-nowrap ${
+              isActive
+                ? "bg-primary text-primary-foreground shadow-lg shadow-primary/25"
+                : "text-muted-foreground hover:text-foreground hover:bg-secondary/50"
+            }`}
+          >
+            {tab.label}
+          </NavLink>
+        ))}
+      </nav>
     </header>
   );
 };

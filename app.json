@@ -1,0 +1,15 @@
+{
+  "expo": {
+    "updates": {
+      "fallbackToCacheTimeout": 0
+    },
+    "runtimeVersion": {
+      "policy": "appVersion"
+    },
+    "extra": {
+      "eas": {
+        "projectId": "38a2ca4b-8806-46c9-8c08-1a888e58d2fc"
+      }
+    }
+  }
+}

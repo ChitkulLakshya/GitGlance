@@ -41,7 +41,7 @@ const Index = () => {
       };
       
       try {
-        const profileRes = await fetch('http://localhost:5000/api/github/profile', { headers });
+        const profileRes = await fetch(`${import.meta.env.VITE_API_URL}/api/github/profile`, { headers });
         if (!profileRes.ok) throw new Error("Failed to fetch profile");
         const profileJson = await profileRes.json();
         setProfileData(profileJson);

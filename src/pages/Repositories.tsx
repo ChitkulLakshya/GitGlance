@@ -25,7 +25,7 @@ const Repositories = () => {
       };
       
       try {
-        const reposRes = await fetch('http://localhost:5000/api/github/repos', { headers });
+        const reposRes = await fetch(`${import.meta.env.VITE_API_URL}/api/github/repos`, { headers });
         if (reposRes.ok) {
           const reposJson = await reposRes.json();
           setRepoData(reposJson.map((r: any) => ({

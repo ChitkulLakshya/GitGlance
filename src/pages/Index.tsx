@@ -44,28 +44,29 @@ const Index = () => {
   };
 
   return (
-    <div className="min-h-screen bg-[#030712] text-slate-50 selection:bg-primary/30 overflow-x-hidden">
-      {/* Background Decorative Elements */}
-      <div className="fixed inset-0 overflow-hidden pointer-events-none">
-        <div className="absolute -top-[20%] -left-[10%] w-[50%] h-[50%] bg-primary/10 blur-[120px] rounded-full opacity-50" />
-        <div className="absolute top-[20%] -right-[10%] w-[40%] h-[40%] bg-blue-500/10 blur-[120px] rounded-full opacity-50" />
+    <div className="min-h-screen bg-transparent text-slate-900 selection:bg-primary/20 overflow-x-hidden">
+      {/* Premium Background */}
+      <div className="premium-bg">
       </div>
 
       <div className="relative z-10 max-w-6xl mx-auto px-4 py-12 md:py-16 space-y-10">
         {/* Hero Section */}
         <div className="text-center space-y-6 max-w-4xl mx-auto pt-4 md:pt-8">
-          <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white/5 text-slate-400 text-sm font-medium border border-white/10 animate-fade-in">
+          <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-primary/5 text-primary text-sm font-semibold border border-primary/10 animate-fade-in shadow-sm">
             <Github className="w-4 h-4" />
             Open Source Intelligence
           </div>
           
           <div className="space-y-4 animate-slide-up">
-            <h1 className="text-6xl md:text-8xl font-black tracking-tighter">
-              <span className="bg-gradient-to-b from-white to-slate-500 bg-clip-text text-transparent">
-                GitGlance
+            <h1 className="text-6xl md:text-8xl font-black tracking-tighter leading-tight">
+              <span className="text-slate-900">
+                Git
+              </span>
+              <span className="bg-gradient-to-br from-primary via-purple-600 to-indigo-600 bg-clip-text text-transparent">
+                Glance
               </span>
             </h1>
-            <p className="text-xl md:text-2xl text-slate-400 font-medium max-w-2xl mx-auto leading-relaxed px-4">
+            <p className="text-xl md:text-2xl text-slate-600 font-medium max-w-2xl mx-auto leading-relaxed px-4">
               AI-powered insights for every GitHub repository.
             </p>
           </div>
@@ -73,13 +74,13 @@ const Index = () => {
 
         {/* Search Section */}
         <div className="max-w-3xl mx-auto animate-slide-up [animation-delay:200ms]">
-          <GlassCard className="p-1.5 bg-white/5 border-white/10 shadow-2xl">
+          <div className="p-2 bg-white/70 backdrop-blur-xl border border-white rounded-[2rem] shadow-[0_32px_64px_-16px_rgba(124,58,237,0.15)] transition-all hover:shadow-[0_48px_80px_-16px_rgba(124,58,237,0.2)]">
             <form onSubmit={handleAnalyze} className="flex flex-col md:flex-row gap-2">
               <div className="relative flex-1">
-                <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-500" />
+                <Search className="absolute left-5 top-1/2 -translate-y-1/2 w-6 h-6 text-slate-400" />
                 <Input
                   placeholder="Paste GitHub URL (e.g., https://github.com/facebook/react)"
-                  className="pl-12 h-14 bg-transparent border-none focus-visible:ring-0 text-lg placeholder:text-slate-600"
+                  className="pl-14 h-16 bg-transparent border-none focus-visible:ring-0 text-lg placeholder:text-slate-400 font-medium"
                   value={repoUrl}
                   onChange={(e) => setRepoUrl(e.target.value)}
                   disabled={isLoading}
@@ -87,30 +88,30 @@ const Index = () => {
               </div>
               <Button 
                 size="lg" 
-                className="h-14 px-10 text-lg font-bold bg-white text-black hover:bg-slate-200 transition-all rounded-xl" 
+                className="h-16 px-10 text-lg font-bold bg-primary text-white hover:bg-primary/90 transition-all rounded-[1.25rem] shadow-lg shadow-primary/25" 
                 disabled={isLoading}
               >
                 {isLoading ? <Loader2 className="w-6 h-6 animate-spin" /> : "Analyze Repo"}
               </Button>
             </form>
-          </GlassCard>
+          </div>
           
-          <div className="flex flex-wrap justify-center gap-4 mt-8 text-xs md:text-sm text-slate-500 font-medium">
-            <span className="flex items-center gap-1.5 bg-white/5 px-3 py-1 rounded-full border border-white/10"><div className="w-1.5 h-1.5 rounded-full bg-green-500 shadow-[0_0_8px_rgba(34,197,94,0.5)]" /> No Login Required</span>
-            <span className="flex items-center gap-1.5 bg-white/5 px-3 py-1 rounded-full border border-white/10"><div className="w-1.5 h-1.5 rounded-full bg-blue-500 shadow-[0_0_8px_rgba(59,130,246,0.5)]" /> AI-Powered</span>
-            <span className="flex items-center gap-1.5 bg-white/5 px-3 py-1 rounded-full border border-white/10"><div className="w-1.5 h-1.5 rounded-full bg-purple-500 shadow-[0_0_8px_rgba(168,85,247,0.5)]" /> Deep Insights</span>
+          <div className="flex flex-wrap justify-center gap-4 mt-8 text-xs md:text-sm text-slate-500 font-semibold">
+            <span className="flex items-center gap-2 bg-white/50 backdrop-blur-sm px-4 py-2 rounded-full border border-white shadow-sm"><div className="w-2 h-2 rounded-full bg-green-500 shadow-[0_0_8px_rgba(34,197,94,0.5)]" /> No Login Required</span>
+            <span className="flex items-center gap-2 bg-white/50 backdrop-blur-sm px-4 py-2 rounded-full border border-white shadow-sm"><div className="w-2 h-2 rounded-full bg-blue-500 shadow-[0_0_8px_rgba(59,130,246,0.5)]" /> AI-Powered</span>
+            <span className="flex items-center gap-2 bg-white/50 backdrop-blur-sm px-4 py-2 rounded-full border border-white shadow-sm"><div className="w-2 h-2 rounded-full bg-purple-500 shadow-[0_0_8px_rgba(168,85,247,0.5)]" /> Deep Insights</span>
           </div>
 
           {!isLoading && !analysisData && (
             <div className="mt-12 space-y-4 animate-fade-in [animation-delay:400ms]">
-              <p className="text-slate-600 text-center text-sm font-semibold uppercase tracking-widest">Try a repository</p>
+              <p className="text-slate-400 text-center text-xs font-bold uppercase tracking-[0.2em]">Try a repository</p>
               <div className="flex flex-wrap justify-center gap-3">
                 {['facebook/react', 'shadcn/ui', 'vercel/next.js', 'tailwindlabs/tailwindcss', 'microsoft/vscode'].map(repo => (
                   <button 
                     key={repo}
                     type="button"
                     onClick={() => setRepoUrl(`https://github.com/${repo}`)}
-                    className="px-4 py-2 rounded-xl bg-white/5 border border-white/10 text-slate-400 hover:bg-white/10 hover:text-white hover:border-white/20 transition-all text-sm font-medium hover:scale-105"
+                    className="px-5 py-2.5 rounded-2xl bg-white/40 border border-white text-slate-600 hover:bg-white hover:text-primary hover:border-primary/20 transition-all text-sm font-semibold hover:scale-105 shadow-sm"
                   >
                     {repo}
                   </button>
@@ -123,14 +124,14 @@ const Index = () => {
         {/* Results / Loading States */}
         <div className="pt-4">
           {isLoading && (
-            <div className="flex flex-col items-center justify-center py-20 space-y-6 animate-fade-in">
+            <div className="flex flex-col items-center justify-center py-24 space-y-8 animate-fade-in">
               <div className="relative">
-                <div className="w-20 h-20 rounded-full border-4 border-white/5 border-t-white animate-spin" />
-                <Github className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-8 h-8 text-white/50" />
+                <div className="w-24 h-24 rounded-full border-4 border-slate-100 border-t-primary animate-spin shadow-xl" />
+                <Github className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-10 h-10 text-primary/50" />
               </div>
-              <div className="text-center space-y-2">
-                <h3 className="text-xl font-bold">Analyzing Repository...</h3>
-                <p className="text-slate-500">Mapping languages, issues, and commit patterns</p>
+              <div className="text-center space-y-3">
+                <h3 className="text-2xl font-bold text-slate-900">Analyzing Repository...</h3>
+                <p className="text-slate-500 font-medium">Extracting project intelligence and patterns</p>
               </div>
             </div>
           )}
@@ -144,8 +145,8 @@ const Index = () => {
       </div>
 
       {/* Footer */}
-      <footer className="py-8 border-t border-white/5 text-center text-slate-600 text-sm">
-        <p>&copy; 2026 GitGlance. Powered by AI and GitHub API.</p>
+      <footer className="py-12 border-t border-slate-100 bg-white/30 backdrop-blur-md text-center text-slate-400 text-sm font-medium">
+        <p>&copy; 2026 GitGlance. Designed with Precision.</p>
       </footer>
     </div>
   );

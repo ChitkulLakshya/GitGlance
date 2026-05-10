@@ -1,5 +1,6 @@
 const Groq = require('groq-sdk');
-require('dotenv').config(); // Ensure env vars are loaded
+const path = require('path');
+require('dotenv').config({ path: path.resolve(__dirname, '../../.env') });
 
 let groqInstance = null;
 const getGroq = () => {
@@ -47,7 +48,7 @@ const analyzeProfileWithAI = async (profile, repos) => {
 
     const completion = await groq.chat.completions.create({
       messages: [{ role: "system", content: "You are a GitHub profile analyzer. Output valid JSON only." }, { role: "user", content: prompt }],
-      model: "llama3-8b-8192",
+      model: "llama-3.1-8b-instant",
       response_format: { type: "json_object" },
     });
 
@@ -94,7 +95,7 @@ const analyzeRepoWithAI = async (repo) => {
 
     const completion = await groq.chat.completions.create({
       messages: [{ role: "system", content: "You are a code reviewer. Output valid JSON only." }, { role: "user", content: prompt }],
-      model: "llama3-8b-8192",
+      model: "llama-3.1-8b-instant",
       response_format: { type: "json_object" },
     });
 

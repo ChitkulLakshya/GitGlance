@@ -36,7 +36,7 @@ interface AnalysisResultProps {
   };
 }
 
-const COLORS = ['#8884d8', '#82ca9d', '#ffc658', '#ff8042', '#0088FE', '#00C49F', '#FFBB28', '#FF8042'];
+const COLORS = ['#7c3aed', '#8b5cf6', '#a78bfa', '#c4b5fd', '#ddd6fe', '#ede9fe'];
 
 export const AnalysisResult = ({ data }: AnalysisResultProps) => {
   const { score, strengths, weaknesses, suggestions, fullData } = data;
@@ -127,8 +127,8 @@ export const AnalysisResult = ({ data }: AnalysisResultProps) => {
                   ))}
                 </Pie>
                 <Tooltip 
-                  contentStyle={{ backgroundColor: 'rgba(0,0,0,0.8)', border: 'none', borderRadius: '8px' }}
-                  itemStyle={{ color: '#fff' }}
+                  contentStyle={{ backgroundColor: 'rgba(255,255,255,0.9)', border: 'none', borderRadius: '12px', boxShadow: '0 10px 15px -3px rgba(0,0,0,0.1)' }}
+                  itemStyle={{ color: '#1e293b', fontWeight: 'bold' }}
                 />
               </PieChart>
             </ResponsiveContainer>
@@ -153,18 +153,18 @@ export const AnalysisResult = ({ data }: AnalysisResultProps) => {
         <div className="h-[300px] w-full">
           <ResponsiveContainer width="100%" height="100%">
             <BarChart data={categoryData} layout="vertical" margin={{ left: 20 }}>
-              <CartesianGrid strokeDasharray="3 3" horizontal={false} vertical={false} stroke="#334155" />
+              <CartesianGrid strokeDasharray="3 3" horizontal={false} vertical={false} stroke="#e2e8f0" />
               <XAxis type="number" domain={[0, 100]} hide />
               <YAxis 
                 dataKey="name" 
                 type="category" 
-                tick={{ fill: '#94a3b8', fontSize: 14 }}
+                tick={{ fill: '#64748b', fontSize: 13, fontWeight: 500 }}
                 width={120}
               />
               <Tooltip 
-                cursor={{ fill: 'rgba(255,255,255,0.05)' }}
-                contentStyle={{ backgroundColor: 'rgba(0,0,0,0.8)', border: 'none', borderRadius: '8px' }}
-                itemStyle={{ color: '#fff' }}
+                cursor={{ fill: 'rgba(124, 58, 237, 0.05)' }}
+                contentStyle={{ backgroundColor: 'rgba(255,255,255,0.9)', border: 'none', borderRadius: '12px', boxShadow: '0 10px 15px -3px rgba(0,0,0,0.1)' }}
+                itemStyle={{ color: '#1e293b', fontWeight: 'bold' }}
               />
               <Bar 
                 dataKey="value" 
@@ -219,8 +219,8 @@ export const AnalysisResult = ({ data }: AnalysisResultProps) => {
           <Terminal className="w-6 h-6 text-primary" />
           <h3 className="text-2xl font-bold">AI Review & Suggestions</h3>
         </div>
-        <div className="prose prose-invert max-w-none">
-          <p className="text-lg leading-relaxed text-muted-foreground italic">
+        <div className="prose prose-slate max-w-none">
+          <p className="text-xl leading-relaxed text-slate-700 italic font-medium">
             "{suggestions}"
           </p>
         </div>

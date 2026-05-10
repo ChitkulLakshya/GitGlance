@@ -33,9 +33,9 @@ export const CircularProgress = ({
       <svg width={size} height={size} className="transform -rotate-90">
         <defs>
           <linearGradient id="progressGradient" x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stopColor="hsl(168 70% 45%)" />
-            <stop offset="50%" stopColor="hsl(142 70% 50%)" />
-            <stop offset="100%" stopColor="hsl(168 70% 55%)" />
+            <stop offset="0%" stopColor="#7c3aed" />
+            <stop offset="50%" stopColor="#8b5cf6" />
+            <stop offset="100%" stopColor="#6366f1" />
           </linearGradient>
           <filter id="glow">
             <feGaussianBlur stdDeviation="3" result="coloredBlur" />
@@ -53,7 +53,7 @@ export const CircularProgress = ({
           r={radius}
           strokeWidth={strokeWidth}
           fill="none"
-          className="progress-ring-bg"
+          stroke="#f1f5f9"
         />
         
         {/* Progress circle */}

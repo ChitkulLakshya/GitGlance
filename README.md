@@ -12,7 +12,7 @@ GitGlance is a high-performance analysis tool that provides professional-grade i
 ## 🛠 Tech Stack
 - **Frontend**: React, Vite, Tailwind CSS, Recharts, Lucide React.
 - **Backend**: Node.js, Express (Deployed via Vercel Serverless).
-- **AI**: Groq SDK (Llama 3).
+- **AI**: Groq SDK (Llama 3.1).
 
 ## 📦 Getting Started
 

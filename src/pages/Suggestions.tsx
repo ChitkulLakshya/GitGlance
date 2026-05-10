@@ -42,8 +42,19 @@ const Suggestions = () => {
         if (!profileRes.ok) throw new Error("Failed to fetch profile for suggestions");
         const profileJson = await profileRes.json();
 
-        if (profileJson.suggestions && profileJson.suggestions.length > 0) {
-          setCategories(mapSuggestionsToCategories(profileJson.suggestions));
+        let suggestionsList: string[] = [];
+        
+        if (Array.isArray(profileJson.suggestions)) {
+          suggestionsList = profileJson.suggestions;
+        } else if (typeof profileJson.suggestions === 'string') {
+          // Split paragraph into sentences for the list
+          suggestionsList = profileJson.suggestions
+            .split(/(?<=[.!?])\s+/)
+            .filter((s: string) => s.trim().length > 0);
+        }
+
+        if (suggestionsList.length > 0) {
+          setCategories(mapSuggestionsToCategories(suggestionsList));
         }
       } catch (err: any) {
         console.error("Suggestions Fetch Error:", err);

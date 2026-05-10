@@ -83,17 +83,24 @@
 
   html {
     scroll-behavior: smooth;
+    scrollbar-width: none; /* Firefox */
+    -ms-overflow-style: none; /* IE and Edge */
+  }
+
+  html::-webkit-scrollbar {
+    display: none; /* Chrome, Safari and Opera */
   }
 
   body {
-    @apply bg-background text-foreground antialiased;
+    @apply bg-[#030712] text-foreground antialiased;
     font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
-    background-image: url('https://i.postimg.cc/Xqjjqfbg/github.jpg');
-    background-size: cover;
-    background-position: center;
-    background-attachment: fixed;
-    background-repeat: no-repeat;
     min-height: 100vh;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+
+  body::-webkit-scrollbar {
+    display: none;
   }
 }
 

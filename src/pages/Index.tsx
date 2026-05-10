@@ -1,95 +1,152 @@
-import { useState, useEffect } from "react";
-import { Header } from "@/components/Header";
-import { OverviewSection } from "@/components/OverviewSection";
-import { OverviewSkeleton } from "@/components/Skeleton";
+import { useState } from "react";
 import { GlassCard } from "@/components/GlassCard";
-import { AlertCircle } from "lucide-react";
-import { useAuth } from "@/context/AuthContext";
-
-interface ProfileData {
-  username: string;
-  profileUrl: string;
-  avatarUrl: string;
-  name: string;
-  followers: number;
-  publicRepos: number;
-  totalStars: number;
-  totalForks: number;
-  score: number;
-  summary: string;
-  strengths: string[];
-  weaknesses: string[];
-  suggestions: string[];
-}
+import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
+import { Search, Loader2, Github } from "lucide-react";
+import { toast } from "sonner";
+import { AnalysisResult } from "@/components/AnalysisResult";
 
 const Index = () => {
-  const { user, logout } = useAuth();
-  const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [profileData, setProfileData] = useState<ProfileData | null>(null);
+  const [repoUrl, setRepoUrl] = useState("");
+  const [isLoading, setIsLoading] = useState(false);
+  const [analysisData, setAnalysisData] = useState<any>(null);
 
-  useEffect(() => {
-    const fetchData = async () => {
-      if (!user?.accessToken) return;
-
-      setIsLoading(true);
-      setError(null);
-      
-      const headers = {
-        'Authorization': `Bearer ${user.accessToken}`,
-        'Content-Type': 'application/json'
-      };
-      
-      try {
-        const profileRes = await fetch(`${import.meta.env.VITE_API_URL}/api/github/profile`, { headers });
-        if (!profileRes.ok) throw new Error("Failed to fetch profile");
-        const profileJson = await profileRes.json();
-        setProfileData(profileJson);
-      } catch (err: any) {
-        console.error("Profile Fetch Error:", err);
-        setError("Failed to fetch profile data.");
-      } finally {
-        setIsLoading(false);
-      }
-    };
-
-    if (user) {
-      fetchData();
+  const handleAnalyze = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!repoUrl) {
+      toast.error("Please enter a GitHub repository URL");
+      return;
     }
-  }, [user]);
+
+    setIsLoading(true);
+    setAnalysisData(null);
+
+    try {
+      const response = await fetch("/api/public/analyze", {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ url: repoUrl })
+      });
+
+      if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.error || "Failed to analyze repository");
+      }
+
+      const data = await response.json();
+      setAnalysisData(data);
+      toast.success("Analysis complete!");
+    } catch (err: any) {
+      toast.error(err.message);
+    } finally {
+      setIsLoading(false);
+    }
+  };
 
   return (
-    <div className="min-h-screen p-4 md:p-6 lg:p-8">
-      <div className="max-w-7xl mx-auto space-y-8">
-        <Header user={user} onLogout={logout} />
-
-        {isLoading && (
-          <div className="animate-fade-in">
-            <OverviewSkeleton />
-          </div>
-        )}
-
-        {error && (
-          <GlassCard className="p-8 text-center animate-fade-in">
-            <AlertCircle className="w-12 h-12 text-destructive mx-auto mb-4" />
-            <h3 className="text-xl font-semibold text-foreground mb-2">Error</h3>
-            <p className="text-muted-foreground">{error}</p>
-          </GlassCard>
-        )}
-
-        {!isLoading && !error && profileData && (
-          <OverviewSection
-            score={profileData.score}
-            username={profileData.username}
-            stats={{
-              repos: profileData.publicRepos,
-              stars: profileData.totalStars,
-              forks: profileData.totalForks,
-              followers: profileData.followers,
-            }}
-          />
-        )}
+    <div className="min-h-screen bg-[#030712] text-slate-50 selection:bg-primary/30 overflow-x-hidden">
+      {/* Background Decorative Elements */}
+      <div className="fixed inset-0 overflow-hidden pointer-events-none">
+        <div className="absolute -top-[20%] -left-[10%] w-[50%] h-[50%] bg-primary/10 blur-[120px] rounded-full opacity-50" />
+        <div className="absolute top-[20%] -right-[10%] w-[40%] h-[40%] bg-blue-500/10 blur-[120px] rounded-full opacity-50" />
       </div>
+
+      <div className="relative z-10 max-w-6xl mx-auto px-4 py-12 md:py-16 space-y-10">
+        {/* Hero Section */}
+        <div className="text-center space-y-6 max-w-4xl mx-auto pt-4 md:pt-8">
+          <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white/5 text-slate-400 text-sm font-medium border border-white/10 animate-fade-in">
+            <Github className="w-4 h-4" />
+            Open Source Intelligence
+          </div>
+          
+          <div className="space-y-4 animate-slide-up">
+            <h1 className="text-6xl md:text-8xl font-black tracking-tighter">
+              <span className="bg-gradient-to-b from-white to-slate-500 bg-clip-text text-transparent">
+                GitGlance
+              </span>
+            </h1>
+            <p className="text-xl md:text-2xl text-slate-400 font-medium max-w-2xl mx-auto leading-relaxed px-4">
+              AI-powered insights for every GitHub repository.
+            </p>
+          </div>
+        </div>
+
+        {/* Search Section */}
+        <div className="max-w-3xl mx-auto animate-slide-up [animation-delay:200ms]">
+          <GlassCard className="p-1.5 bg-white/5 border-white/10 shadow-2xl">
+            <form onSubmit={handleAnalyze} className="flex flex-col md:flex-row gap-2">
+              <div className="relative flex-1">
+                <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-500" />
+                <Input
+                  placeholder="Paste GitHub URL (e.g., https://github.com/facebook/react)"
+                  className="pl-12 h-14 bg-transparent border-none focus-visible:ring-0 text-lg placeholder:text-slate-600"
+                  value={repoUrl}
+                  onChange={(e) => setRepoUrl(e.target.value)}
+                  disabled={isLoading}
+                />
+              </div>
+              <Button 
+                size="lg" 
+                className="h-14 px-10 text-lg font-bold bg-white text-black hover:bg-slate-200 transition-all rounded-xl" 
+                disabled={isLoading}
+              >
+                {isLoading ? <Loader2 className="w-6 h-6 animate-spin" /> : "Analyze Repo"}
+              </Button>
+            </form>
+          </GlassCard>
+          
+          <div className="flex flex-wrap justify-center gap-4 mt-8 text-xs md:text-sm text-slate-500 font-medium">
+            <span className="flex items-center gap-1.5 bg-white/5 px-3 py-1 rounded-full border border-white/10"><div className="w-1.5 h-1.5 rounded-full bg-green-500 shadow-[0_0_8px_rgba(34,197,94,0.5)]" /> No Login Required</span>
+            <span className="flex items-center gap-1.5 bg-white/5 px-3 py-1 rounded-full border border-white/10"><div className="w-1.5 h-1.5 rounded-full bg-blue-500 shadow-[0_0_8px_rgba(59,130,246,0.5)]" /> AI-Powered</span>
+            <span className="flex items-center gap-1.5 bg-white/5 px-3 py-1 rounded-full border border-white/10"><div className="w-1.5 h-1.5 rounded-full bg-purple-500 shadow-[0_0_8px_rgba(168,85,247,0.5)]" /> Deep Insights</span>
+          </div>
+
+          {!isLoading && !analysisData && (
+            <div className="mt-12 space-y-4 animate-fade-in [animation-delay:400ms]">
+              <p className="text-slate-600 text-center text-sm font-semibold uppercase tracking-widest">Try a repository</p>
+              <div className="flex flex-wrap justify-center gap-3">
+                {['facebook/react', 'shadcn/ui', 'vercel/next.js', 'tailwindlabs/tailwindcss', 'microsoft/vscode'].map(repo => (
+                  <button 
+                    key={repo}
+                    type="button"
+                    onClick={() => setRepoUrl(`https://github.com/${repo}`)}
+                    className="px-4 py-2 rounded-xl bg-white/5 border border-white/10 text-slate-400 hover:bg-white/10 hover:text-white hover:border-white/20 transition-all text-sm font-medium hover:scale-105"
+                  >
+                    {repo}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* Results / Loading States */}
+        <div className="pt-4">
+          {isLoading && (
+            <div className="flex flex-col items-center justify-center py-20 space-y-6 animate-fade-in">
+              <div className="relative">
+                <div className="w-20 h-20 rounded-full border-4 border-white/5 border-t-white animate-spin" />
+                <Github className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-8 h-8 text-white/50" />
+              </div>
+              <div className="text-center space-y-2">
+                <h3 className="text-xl font-bold">Analyzing Repository...</h3>
+                <p className="text-slate-500">Mapping languages, issues, and commit patterns</p>
+              </div>
+            </div>
+          )}
+
+          {analysisData && (
+            <div className="animate-fade-in">
+              <AnalysisResult data={analysisData} />
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Footer */}
+      <footer className="py-8 border-t border-white/5 text-center text-slate-600 text-sm">
+        <p>&copy; 2026 GitGlance. Powered by AI and GitHub API.</p>
+      </footer>
     </div>
   );
 };

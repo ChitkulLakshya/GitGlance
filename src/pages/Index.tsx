@@ -1,154 +1,88 @@
-import { useState } from "react";
-import { GlassCard } from "@/components/GlassCard";
-import { Input } from "@/components/ui/input";
-import { Button } from "@/components/ui/button";
-import { Search, Loader2, Github } from "lucide-react";
-import { toast } from "sonner";
-import { AnalysisResult } from "@/components/AnalysisResult";
+import { useEffect, useState } from "react";
+import { Link, useLocation } from "react-router-dom";
+import { SearchForm } from "@/components/SearchForm";
+import { useTitle } from "@/hooks/use-title";
+import { clearRecents, readRecents } from "@/lib/recents";
+
+const EXAMPLES = ["facebook/react", "shadcn-ui/ui", "vercel/next.js", "tailwindlabs/tailwindcss", "microsoft/vscode"];
+
+const AREAS: [string, number, string][] = [
+  ["Documentation", 20, "README depth, copyable setup steps, description, topics, docs and changelog"],
+  ["Testing & CI", 20, "Test files against source files, a CI pipeline, linting and formatting rules"],
+  ["Maintenance", 20, "Recent commits, steady pace, releases, and how many people hold the knowledge"],
+  ["Community", 15, "License, contribution guide, templates, and whether pull requests get merged"],
+  ["Security", 15, "Committed secrets, security policy, dependency updates and lockfiles"],
+  ["Code structure", 10, "Ignored files, committed build output, oversized files and giant source files"],
+];
 
 const Index = () => {
-  const [repoUrl, setRepoUrl] = useState("");
-  const [isLoading, setIsLoading] = useState(false);
-  const [analysisData, setAnalysisData] = useState<any>(null);
+  useTitle("GitHub repository health check");
+  const [recents, setRecents] = useState(readRecents);
+  const { hash } = useLocation();
 
-  const handleAnalyze = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!repoUrl) {
-      toast.error("Please enter a GitHub repository URL");
-      return;
-    }
-
-    setIsLoading(true);
-    setAnalysisData(null);
-
-    try {
-      const response = await fetch("/api/public/analyze", {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ url: repoUrl })
-      });
-
-      if (!response.ok) {
-        const error = await response.json();
-        throw new Error(error.error || "Failed to analyze repository");
-      }
-
-      const data = await response.json();
-      setAnalysisData(data);
-      toast.success("Analysis complete!");
-    } catch (err: any) {
-      toast.error(err.message);
-    } finally {
-      setIsLoading(false);
-    }
-  };
+  useEffect(() => {
+    if (hash) document.getElementById(hash.slice(1))?.scrollIntoView();
+  }, [hash]);
 
   return (
-    <div className="min-h-screen bg-transparent text-slate-900 selection:bg-primary/20 overflow-x-hidden">
-      {/* Premium Background */}
-      <div className="premium-bg">
-      </div>
-
-      <div className="relative z-10 max-w-6xl mx-auto px-4 py-12 md:py-16 space-y-10">
-        {/* Hero Section */}
-        <div className="text-center space-y-6 max-w-4xl mx-auto pt-4 md:pt-8">
-          <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-primary/5 text-primary text-sm font-semibold border border-primary/10 animate-fade-in shadow-sm">
-            <Github className="w-4 h-4" />
-            Open Source Intelligence
-          </div>
-          
-          <div className="space-y-4 animate-slide-up">
-            <h1 className="text-6xl md:text-8xl font-black tracking-tighter leading-tight">
-              <span className="text-slate-900">
-                Git
-              </span>
-              <span className="bg-gradient-to-br from-primary via-purple-600 to-indigo-600 bg-clip-text text-transparent">
-                Glance
-              </span>
-            </h1>
-            <p className="text-xl md:text-2xl text-slate-600 font-medium max-w-2xl mx-auto leading-relaxed px-4">
-              AI-powered insights for every GitHub repository.
-            </p>
+    <>
+      <section className="hero">
+        <div className="page flex flex-col items-center pb-56 pt-16 text-center sm:pb-72 sm:pt-24">
+          <h1 className="max-w-3xl text-balance text-4xl font-extrabold leading-[1.05] tracking-tight sm:text-6xl">See how healthy a GitHub repo really is</h1>
+          <p className="mt-5 max-w-xl text-pretty text-lg text-slate-700 sm:text-xl">26 checks on any public repository, from tests to licensing. Every score shows its evidence and how to improve it.</p>
+          <div className="mt-9 w-full max-w-2xl"><SearchForm /></div>
+          <div className="mt-6 flex max-w-2xl flex-wrap justify-center gap-2">
+            {EXAMPLES.map((name) => (
+              <Link key={name} to={`/r/${name}`} className="inline-flex h-11 items-center rounded-xl bg-white px-4 text-sm font-semibold shadow-sm ring-1 ring-primary/15 transition-colors hover:text-primary hover:ring-primary">{name}</Link>
+            ))}
           </div>
         </div>
+      </section>
 
-        {/* Search Section */}
-        <div className="max-w-3xl mx-auto animate-slide-up [animation-delay:200ms]">
-          <div className="p-2 bg-white/70 backdrop-blur-xl border border-white rounded-[2rem] shadow-[0_32px_64px_-16px_rgba(124,58,237,0.15)] transition-all hover:shadow-[0_48px_80px_-16px_rgba(124,58,237,0.2)]">
-            <form onSubmit={handleAnalyze} className="flex flex-col md:flex-row gap-2">
-              <div className="relative flex-1">
-                <Search className="absolute left-5 top-1/2 -translate-y-1/2 w-6 h-6 text-slate-400" />
-                <Input
-                  placeholder="Paste GitHub URL (e.g., https://github.com/facebook/react)"
-                  className="pl-14 h-16 bg-transparent border-none focus-visible:ring-0 text-lg placeholder:text-slate-400 font-medium"
-                  value={repoUrl}
-                  onChange={(e) => setRepoUrl(e.target.value)}
-                  disabled={isLoading}
-                />
-              </div>
-              <Button 
-                size="lg" 
-                className="h-16 px-10 text-lg font-bold bg-primary text-white hover:bg-primary/90 transition-all rounded-[1.25rem] shadow-lg shadow-primary/25" 
-                disabled={isLoading}
-              >
-                {isLoading ? <Loader2 className="w-6 h-6 animate-spin" /> : "Analyze Repo"}
-              </Button>
-            </form>
+      {recents.length > 0 && (
+        <section aria-labelledby="recent" className="page pt-16">
+          <div className="flex items-baseline justify-between gap-4">
+            <h2 id="recent" className="section-title">Your recent checks</h2>
+            <button type="button" onClick={() => { clearRecents(); setRecents([]); }} className="link min-h-11">Clear</button>
           </div>
-          
-          <div className="flex flex-wrap justify-center gap-4 mt-8 text-xs md:text-sm text-slate-500 font-semibold">
-            <span className="flex items-center gap-2 bg-white/50 backdrop-blur-sm px-4 py-2 rounded-full border border-white shadow-sm"><div className="w-2 h-2 rounded-full bg-green-500 shadow-[0_0_8px_rgba(34,197,94,0.5)]" /> No Login Required</span>
-            <span className="flex items-center gap-2 bg-white/50 backdrop-blur-sm px-4 py-2 rounded-full border border-white shadow-sm"><div className="w-2 h-2 rounded-full bg-blue-500 shadow-[0_0_8px_rgba(59,130,246,0.5)]" /> AI-Powered</span>
-            <span className="flex items-center gap-2 bg-white/50 backdrop-blur-sm px-4 py-2 rounded-full border border-white shadow-sm"><div className="w-2 h-2 rounded-full bg-purple-500 shadow-[0_0_8px_rgba(168,85,247,0.5)]" /> Deep Insights</span>
+          <ul className="mt-4 grid gap-x-10 sm:grid-cols-2 lg:grid-cols-3">
+            {recents.map((r) => (
+              <li key={r.fullName} className="border-t border-border">
+                <Link to={`/r/${r.fullName}`} className="group flex items-center gap-3 py-3.5">
+                  <img src={r.avatarUrl} alt="" className="h-9 w-9 rounded-xl bg-secondary" />
+                  <span className="min-w-0 flex-1 truncate font-semibold group-hover:text-primary">{r.fullName}</span>
+                  <span className="text-xl font-extrabold">{r.score}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      <section id="checks" aria-labelledby="checks-title" className="page scroll-mt-6 py-16 sm:py-20">
+        <h2 id="checks-title" className="section-title">What goes into the score</h2>
+        <p className="mt-2 max-w-2xl text-muted-foreground">The score comes from facts on GitHub, the same way every time. AI only writes the summary, and never touches the number.</p>
+        <ul className="mt-8">
+          {AREAS.map(([name, weight, text]) => (
+            <li key={name} className="grid grid-cols-[4.5rem_1fr] items-baseline gap-x-4 border-t border-border py-5 md:grid-cols-[7rem_14rem_1fr]">
+              <span className="text-3xl font-extrabold text-primary">{weight}%</span>
+              <h3 className="text-lg font-bold">{name}</h3>
+              <p className="col-start-2 text-slate-700 md:col-start-3">{text}</p>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <section aria-labelledby="choosing" className="bg-secondary">
+        <div className="page flex flex-wrap items-center justify-between gap-6 py-12 sm:py-16">
+          <div>
+            <h2 id="choosing" className="section-title">Choosing between two libraries?</h2>
+            <p className="mt-2 max-w-xl text-slate-700">Put them side by side and see where they differ, check by check.</p>
           </div>
-
-          {!isLoading && !analysisData && (
-            <div className="mt-12 space-y-4 animate-fade-in [animation-delay:400ms]">
-              <p className="text-slate-400 text-center text-xs font-bold uppercase tracking-[0.2em]">Try a repository</p>
-              <div className="flex flex-wrap justify-center gap-3">
-                {['facebook/react', 'shadcn/ui', 'vercel/next.js', 'tailwindlabs/tailwindcss', 'microsoft/vscode'].map(repo => (
-                  <button 
-                    key={repo}
-                    type="button"
-                    onClick={() => setRepoUrl(`https://github.com/${repo}`)}
-                    className="px-5 py-2.5 rounded-2xl bg-white/40 border border-white text-slate-600 hover:bg-white hover:text-primary hover:border-primary/20 transition-all text-sm font-semibold hover:scale-105 shadow-sm"
-                  >
-                    {repo}
-                  </button>
-                ))}
-              </div>
-            </div>
-          )}
+          <Link to="/compare" className="btn-primary h-12 px-7">Compare two repositories</Link>
         </div>
-
-        {/* Results / Loading States */}
-        <div className="pt-4">
-          {isLoading && (
-            <div className="flex flex-col items-center justify-center py-24 space-y-8 animate-fade-in">
-              <div className="relative">
-                <div className="w-24 h-24 rounded-full border-4 border-slate-100 border-t-primary animate-spin shadow-xl" />
-                <Github className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-10 h-10 text-primary/50" />
-              </div>
-              <div className="text-center space-y-3">
-                <h3 className="text-2xl font-bold text-slate-900">Analyzing Repository...</h3>
-                <p className="text-slate-500 font-medium">Extracting project intelligence and patterns</p>
-              </div>
-            </div>
-          )}
-
-          {analysisData && (
-            <div className="animate-fade-in">
-              <AnalysisResult data={analysisData} />
-            </div>
-          )}
-        </div>
-      </div>
-
-      {/* Footer */}
-      <footer className="py-12 border-t border-slate-100 bg-white/30 backdrop-blur-md text-center text-slate-400 text-sm font-medium">
-        <p>&copy; 2026 GitGlance. Designed with Precision.</p>
-      </footer>
-    </div>
+      </section>
+    </>
   );
 };
 

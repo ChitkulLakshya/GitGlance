@@ -26,7 +26,7 @@ const Repos = ({ profile }: { profile: ProfileData }) => {
   return (
     <section aria-labelledby="repos">
       <h2 id="repos" className="section-title">Repositories</h2>
-      <p className="mt-2 text-muted-foreground">Pick one for its full report.{profile.capped && " Showing the 100 most recently updated."}</p>
+      <p className="mt-2 text-muted-foreground">Pick one for its full report.{profile.capped && " Showing the 100 most recently pushed to."}</p>
       <div className="mt-5 flex flex-wrap items-center gap-3">
         <input aria-label="Filter repositories" placeholder="Filter by name or language" value={text} onChange={(e) => { setText(e.target.value); setLimit(PAGE); }} className={`${field} min-w-0 flex-1 basis-56`} />
         <select aria-label="Sort by" value={sort} onChange={(e) => setSort(e.target.value)} className={field}>
@@ -88,7 +88,7 @@ const Profile = () => {
         <dl className="mt-7 grid grid-cols-2 gap-x-6 gap-y-5 border-y border-border py-5 sm:grid-cols-3 lg:grid-cols-6">
           {facts.map(([label, value]) => <div key={label}><dt className="text-sm text-muted-foreground">{label}</dt><dd className="mt-0.5 text-lg font-bold">{value}</dd></div>)}
         </dl>
-        {profile.capped && <p className="mt-3 text-sm text-muted-foreground">Followers and public repositories cover the whole account. Everything else here counts only the 100 most recently updated repositories.</p>}
+        {profile.capped && <p className="mt-3 text-sm text-muted-foreground">Followers and public repositories cover the whole account. Everything else here counts only the 100 repositories most recently pushed to.</p>}
       </header>
       {languages.length > 0 && (
         <section aria-labelledby="user-languages">

@@ -89,7 +89,7 @@ const Result = ({ a, b }: { a: Report; b: Report }) => {
                 <h3 className="font-bold">{p.a.label}</h3>
                 {[[a, p.a], [b, p.b]].map(([r, k], n) => {
                   const check = k as Report["categories"][number]["checks"][number];
-                  return <div key={n} className="flex gap-3"><StatusIcon status={check.status} /><p className="text-[0.9375rem] [overflow-wrap:anywhere]"><span className="block text-sm text-muted-foreground">{(r as Report).repo.fullName}</span>{check.detail}</p></div>;
+                  return <div key={n} className="flex gap-3"><StatusIcon status={check.status} /><p className="text-[0.9375rem] [overflow-wrap:anywhere]"><span className="block text-sm text-muted-foreground">{(r as Report).repo.fullName}</span>{check.detail}{p.a.detail === p.b.detail && ` ${Math.round(check.ratio * 100)}% of the points.`}</p></div>;
                 })}
               </li>
             ))}

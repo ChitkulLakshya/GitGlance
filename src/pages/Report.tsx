@@ -102,7 +102,7 @@ const People = ({ report }: { report: ReportData }) => {
     <section aria-labelledby="people">
       <h2 id="people" className="section-title">{count ? `${count}${capped ? "+" : ""} ${count === 1 ? "contributor" : "contributors"}` : "Contributors"}</h2>
       <p className="mt-2 text-muted-foreground">
-        {absenceFactor === null ? "GitHub has no contributor data for this repository."
+        {absenceFactor === null ? (count ? "There isn't enough data to say how widely the work is shared." : "GitHub has no contributor data for this repository.")
           : absenceFactor === 1 ? `One person wrote at least half of ${work}.`
           : `${absenceFactor} people wrote half of ${work}.`}
       </p>

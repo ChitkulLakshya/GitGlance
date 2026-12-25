@@ -6,8 +6,8 @@ All of these were run on 25 December 2026, on the code after the package updates
 
 | Test | Result |
 | --- | --- |
-| Automated tests (`npm test`) | 102 of 102 passed |
-| Browser checks | 87 of 87 passed |
+| Automated tests (`npm test`) | 111 of 111 passed |
+| Browser checks | 91 of 91 passed |
 | Type check (`npm run typecheck`) | Passed |
 | Build (`npm run build`) | Passed |
 | Known package problems (`npm audit`) | None, after the updates |
@@ -95,7 +95,7 @@ CodeRabbit reviewed the pull request and left 13 comments. Each was checked agai
 | Totals for large accounts looked complete, but cover 100 repositories | Note added |
 | The score after fixes looked exact | Now says "about" |
 | "Check again" could be overwritten by an older request | The older request is cancelled. This one has no test, because the timing is hard to reproduce |
-| After "Check again", the AI review could describe older results | The review is tied to the results it describes |
+| After "Check again", the AI review could describe older results | The review is tied to the report it describes. This took two attempts, see below |
 
 Three more turned up afterwards. CodeRabbit found the first in one of the fixes above, and the other two came from checking the Linux kernel's report:
 
@@ -104,6 +104,17 @@ Three more turned up afterwards. CodeRabbit found the first in one of the fixes 
 | Compare could list two identical checks as different, because it compared the points still to gain | It compares the share of points earned |
 | Compare, and the facts given to the AI, said 0 contributors when GitHub wouldn't give a number | They say it's unknown |
 | "One person wrote at least half" could rest on a few busy days, and counted merges | Merges don't count, and a sample covering less than 30 days can't lower the score |
+
+A second review, of those fixes, found that two were incomplete, and some smaller problems:
+
+| Bug | Fix |
+| --- | --- |
+| For very busy projects, "Shared knowledge" fell back to all-time totals, which include merges and stop at 100 people | It isn't scored when the recent commits can't settle it, or when the list of people is cut short |
+| The server could return an AI review of a newer or older report than the one on screen | It checks which report the page shows, and says so when they don't match |
+| A README edit that changed no score kept the old AI review | The README, `package.json` and file list now count as changes |
+| One visitor's badge limit could be cached and shown to everyone | That answer is never cached |
+| Compare could list a difference with the same text on both sides | It adds the share of points |
+| The profile note said "recently updated", but the list goes by the latest push | Reworded |
 
 ## Live checks
 
@@ -177,6 +188,16 @@ In `tests/lib.test.js`.
 - `another status`
 - `the same status but other points`
 - `the same result, worth more elsewhere`
+
+### Shared knowledge (5)
+
+In `tests/lib.test.js`.
+
+- `recent work decides`
+- `a few busy days cannot show that few people do it`
+- `a few busy days can prove it is shared`
+- `a quiet repo uses its whole history`
+- `a contributor list cut short proves nothing`
 
 ### README reader (13)
 
@@ -256,11 +277,15 @@ In `tests/api.test.js`.
 - `rejects a/..`
 - `answers malformed JSON with a 400`
 
-### AI review (8)
+### AI review (12)
 
 In `tests/api.test.js`.
 
 - `returns a review and grounds the prompt in evidence`
+- `beside a report > answers when they match`
+- `beside a report > refuses, without asking the AI, when they do not`
+- `beside a report > notices a README edit that changes no score`
+- `beside a report > catches up when this server holds the older report`
 - `repairs a reply in the wrong shape`
 - `reports a junk model instead of inventing a review`
 - `reports a text model instead of inventing a review`
@@ -305,7 +330,7 @@ In `tests/api.test.js`.
 - The "What is checked" link lands on that section
 - Searching works by touch on a phone
 
-### Report (15)
+### Report (16)
 
 - The browser tab shows the repository name
 - The project's website link is correct
@@ -322,6 +347,7 @@ In `tests/api.test.js`.
 - The page says when GitHub did not return the commit history
 - The score after fixes is shown as an estimate
 - The page says when GitHub has no contributor data, and does not blame one person
+- The page says when there is not enough data on who does the work
 
 ### Fix first (3)
 
@@ -334,13 +360,15 @@ In `tests/api.test.js`.
 - Pointing at the chart shows that week's commits
 - The tooltip goes away afterwards
 
-### AI review (5)
+### AI review (7)
 
 - Summary and risks appear
 - A failed review leaves the rest of the report working
 - "Try again" brings the review back
 - "Check again" keeps the review when nothing changed
 - "Check again" replaces the review when results changed
+- An older report is not shown with a review of a newer one
+- "Check again" then brings the matching review
 
 ### Sharing and export (7)
 
@@ -352,7 +380,7 @@ In `tests/api.test.js`.
 - The badge code is copied
 - Escape closes the badge window
 
-### Compare (8)
+### Compare (9)
 
 - Compare opened from a report already has that repository filled in
 - A missing second repository is explained
@@ -362,6 +390,7 @@ In `tests/api.test.js`.
 - Two part marks that differ are listed as a difference
 - A check with the same marks is not listed, even if it is worth more in one report
 - Contributors read "Unknown" when GitHub does not give a number
+- When both sides read the same, the share of points is shown
 
 ### Profile (9)
 

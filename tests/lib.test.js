@@ -55,6 +55,19 @@ describe('comparing reports', () => {
   ])('%s', (_label, other, count) => expect(differences(report(partial), report(other))).toHaveLength(count));
 });
 
+describe('shared knowledge', () => {
+  const by = (...counts) => counts.map((commits) => ({ commits }));
+  it.each([
+    ['recent work decides', [by(40, 30, 30), false], [by(900), false], 2, 'recent'],
+    ['a few busy days cannot show that few people do it', [by(40, 30, 30), true], [by(900), false], null, 'recent'],
+    ['a few busy days can prove it is shared', [by(20, 20, 20, 20, 20), true], [by(900), false], 3, 'recent'],
+    ['a quiet repo uses its whole history', [by(3), false], [by(50, 40, 30), false], 2, 'all'],
+    ['a contributor list cut short proves nothing', [by(3), false], [by(500, 500, 30), true], null, 'all'],
+  ])('%s', (_label, [authors, brief], [people, capped], factor, basis) => {
+    expect(checks.sharedKnowledge({ authors, brief }, { people, capped })).toEqual({ absenceFactor: factor, absenceBasis: basis });
+  });
+});
+
 describe('README reader', () => {
   it.each(['<', '<!--', '![', '[', '[](', '<h1>', '```\n', '# ', '<h1></h'])('is not slowed down by a file full of "%s"', (text) => {
     const start = performance.now();

@@ -82,12 +82,12 @@ This counts test files. It doesn't run them or measure coverage. A Rust project 
 | Published releases | 4 | 3.5 | A release within a year | An older release: 40% | No releases |
 | Shared knowledge | 3 | 2.6 | 3 or more people wrote half of the commits | 2 people: 70%. 1 person: 30% | |
 
-Shared knowledge uses up to 100 of the latest commits from the past year. Bots and merges are left out. It uses all commits ever made instead when:
+Shared knowledge uses up to 100 of the latest commits from the past year. Bots and merges are left out. With fewer than 10 commits left, it uses GitHub's all-time totals instead, which may include merges.
 
-- fewer than 10 commits are left, or
+It isn't scored when:
+
 - the 100 commits cover less than 30 days and point to only 1 or 2 people. On a very busy project, that says little about who does the work.
-
-If GitHub won't list a repository's contributors either, as with the Linux kernel, the check isn't scored.
+- it needs the all-time totals, but GitHub lists 100 or more people. GitGlance reads only the first 100, so it can't tell what half of the work is.
 
 ### Community
 

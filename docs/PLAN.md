@@ -40,6 +40,7 @@ Someone pastes a GitHub link and, within seconds, knows how well the project is 
 | `#readme` links and `owner/repo` didn't work | Any common form works |
 | Every GitHub error said "Repository not found" | Each has its own message, with the reset time for rate limits |
 | Results vanished on reload | Every report has its own address |
+| 29 packages used by the app had known security problems, 4 of them critical | All updated. `npm audit` finds none |
 | Private repositories could be shown through the server's token | Treated as missing |
 | Part of the Groq key was logged | Removed |
 
@@ -72,7 +73,7 @@ Someone pastes a GitHub link and, within seconds, knows how well the project is 
 
 ## Known gaps
 
-- **Old packages.** On 25 December 2026, `npm audit --omit=dev` listed 29 production packages with known problems, 4 of them critical. All but a few can be updated without breaking changes. Some come only from the unused login and projects code.
+- **Nothing watches for new package problems yet.** See the first item under [Next](#next).
 - **Browser tests are not in the repository.** They were run by hand. See [Testing](TESTING.md).
 - **CI does not run the linter**, because older files still have 9 errors.
 - **`bun.lockb` is out of date.** `package-lock.json` is the one in use.
@@ -81,7 +82,7 @@ Someone pastes a GitHub link and, within seconds, knows how well the project is 
 
 In suggested order.
 
-1. **Update vulnerable packages** and turn on Dependabot. Done when `npm audit --omit=dev` shows no critical or high problems.
+1. **Turn on Dependabot**, so package updates arrive as pull requests. Done when the first one arrives.
 2. **Remove the unused pages**, with Firebase, Google Sheets and Passport, if there is no plan to finish them. Done when lint passes and CI runs it.
 3. **Add the browser tests to the repository and CI**, so new changes can't quietly break the interface.
 4. **Raise GitGlance's own score.** The old `main` scored 41. A license, contribution guide, security policy, templates and a first release are the largest gaps left.

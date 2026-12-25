@@ -52,11 +52,6 @@ export default {
           foreground: "hsl(var(--card-foreground))",
           border: "hsl(var(--card-border))",
         },
-        teal: "hsl(var(--teal))",
-        green: "hsl(var(--green))",
-        blue: "hsl(var(--blue))",
-        orange: "hsl(var(--orange))",
-        yellow: "hsl(var(--yellow))",
         sidebar: {
           DEFAULT: "hsl(var(--sidebar-background))",
           foreground: "hsl(var(--sidebar-foreground))",

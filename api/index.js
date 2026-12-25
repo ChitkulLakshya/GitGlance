@@ -1,54 +1,42 @@
 const express = require('express');
 const cors = require('cors');
-const apiRoutes = require('./routes/api');
+const { createRouter } = require('./_lib/routes');
 
-const app = express();
+const createApp = () => {
+  const app = express();
+  app.disable('x-powered-by');
+  // Behind one proxy hop on Vercel, so req.ip is the visitor's.
+  app.set('trust proxy', 1);
 
-// Trust proxy is required for Render/Heroku
-app.set('trust proxy', 1);
+  // The site calls its own API on the same origin, which needs no CORS headers
+  // whatever the domain. This list is only for other sites that call the API.
+  const allowedOrigins = [process.env.CLIENT_URL].filter(Boolean);
+  app.use(
+    cors({
+      origin: (origin, callback) =>
+        callback(null, process.env.NODE_ENV !== 'production' || allowedOrigins.includes(origin)),
+      methods: ['GET', 'POST', 'OPTIONS'],
+    })
+  );
+  app.use(express.json({ limit: '10kb' }));
 
-// Middleware
-const allowedOrigins = [
-  "http://localhost:8080",
-  "http://localhost:5173",
-  "http://localhost:3000",
-  "https://code-scope-git.vercel.app",
-  "https://codescope.onrender.com", 
-  process.env.CLIENT_URL
-].filter(Boolean);
+  app.use('/api', createRouter());
+  app.get('/health', (req, res) => res.json({ status: 'ok', service: 'GitGlance API' }));
 
-app.use(cors({
-  origin: (origin, callback) => {
-    // In development, allow all origins for ease of use
-    if (!origin || process.env.NODE_ENV !== 'production') return callback(null, true);
-    
-    if (allowedOrigins.includes(origin)) {
-      callback(null, true);
-    } else {
-      console.log("Blocked by CORS:", origin);
-      callback(new Error('Not allowed by CORS'));
-    }
-  },
-  methods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
-  credentials: true,
-  allowedHeaders: ["Content-Type", "Authorization"]
-}));
-
-app.use(express.json());
-
-// Routes
-app.use('/api', apiRoutes);
-
-// Basic Health Check
-app.get('/health', (req, res) => res.json({ status: 'ok', service: 'GitGlance API' }));
-
-// Error handling middleware
-app.use((err, req, res, next) => {
-  console.error(err.stack);
-  res.status(500).json({
-    error: 'Internal Server Error',
-    message: err.message
+  app.use((err, req, res, _next) => {
+    // Express marks its own client errors (such as malformed JSON) with a 4xx status.
+    const known = Boolean(err.code && err.extra);
+    const status = known || (err.status >= 400 && err.status < 500) ? err.status : 500;
+    if (status === 500) console.error(err.stack);
+    res.set('Cache-Control', 'no-store');
+    res.status(status).json({
+      error: known ? err.message : status === 500 ? 'Something went wrong on our side.' : 'That request could not be read.',
+      code: known ? err.code : status === 500 ? 'internal' : 'bad_request',
+      ...(known ? err.extra : {}),
+    });
   });
-});
+  return app;
+};
 
-module.exports = app;
+module.exports = createApp();
+module.exports.createApp = createApp;

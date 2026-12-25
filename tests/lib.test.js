@@ -60,6 +60,7 @@ describe('shared knowledge', () => {
   it.each([
     ['recent work decides', [by(40, 30, 30), false], [by(900), false], 2, 'recent'],
     ['a few busy days cannot show that few people do it', [by(40, 30, 30), true], [by(900), false], null, 'recent'],
+    ['a few busy days of mostly merges prove nothing', [by(3, 3, 3), true], [by(900, 20), false], null, 'all'],
     ['a few busy days can prove it is shared', [by(20, 20, 20, 20, 20), true], [by(900), false], 3, 'recent'],
     ['a quiet repo uses its whole history', [by(3), false], [by(50, 40, 30), false], 2, 'all'],
     ['a contributor list cut short proves nothing', [by(3), false], [by(500, 500, 30), true], null, 'all'],

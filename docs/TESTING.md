@@ -6,7 +6,7 @@ All of these were run on 25 December 2026, on the code after the package updates
 
 | Test | Result |
 | --- | --- |
-| Automated tests (`npm test`) | 111 of 111 passed |
+| Automated tests (`npm test`) | 114 of 114 passed |
 | Browser checks | 91 of 91 passed |
 | Type check (`npm run typecheck`) | Passed |
 | Build (`npm run build`) | Passed |
@@ -111,7 +111,7 @@ A second review, of those fixes, found that two were incomplete, and some smalle
 | --- | --- |
 | For very busy projects, "Shared knowledge" fell back to all-time totals, which include merges and stop at 100 people | It isn't scored when the recent commits can't settle it, or when the list of people is cut short |
 | The server could return an AI review of a newer or older report than the one on screen | It checks which report the page shows, and says so when they don't match |
-| A README edit that changed no score kept the old AI review | The README, `package.json` and file list now count as changes |
+| A README or description edit that changed no score kept the old AI review | The description, languages, README, `package.json` and file list now count as changes |
 | One visitor's badge limit could be cached and shown to everyone | That answer is never cached |
 | Compare could list a difference with the same text on both sides | It adds the share of points |
 | The profile note said "recently updated", but the list goes by the latest push | Reworded |
@@ -189,12 +189,13 @@ In `tests/lib.test.js`.
 - `the same status but other points`
 - `the same result, worth more elsewhere`
 
-### Shared knowledge (5)
+### Shared knowledge (6)
 
 In `tests/lib.test.js`.
 
 - `recent work decides`
 - `a few busy days cannot show that few people do it`
+- `a few busy days of mostly merges prove nothing`
 - `a few busy days can prove it is shared`
 - `a quiet repo uses its whole history`
 - `a contributor list cut short proves nothing`
@@ -277,7 +278,7 @@ In `tests/api.test.js`.
 - `rejects a/..`
 - `answers malformed JSON with a 400`
 
-### AI review (12)
+### AI review (14)
 
 In `tests/api.test.js`.
 
@@ -285,6 +286,8 @@ In `tests/api.test.js`.
 - `beside a report > answers when they match`
 - `beside a report > refuses, without asking the AI, when they do not`
 - `beside a report > notices a README edit that changes no score`
+- `beside a report > notices a description edit that changes no score`
+- `beside a report > ignores a new star`
 - `beside a report > catches up when this server holds the older report`
 - `repairs a reply in the wrong shape`
 - `reports a junk model instead of inventing a review`

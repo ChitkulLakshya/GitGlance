@@ -157,7 +157,7 @@ The two POST addresses are from the first version. They accept the same input bu
 }
 ```
 
-`revision` changes whenever a check result, the README, `package.json` or the file list does. The page adds it to the review address as `?v=`. If the server's report has another revision, it checks GitHub again, at most once a minute, and answers `409 report_outdated` if they still differ. That way a review never describes a different report from the one beside it. Counts such as stars don't change the revision.
+`revision` changes whenever a check result, the description, the languages, the README, `package.json` or the file list does. The page adds it to the review address as `?v=`. If the server's report has another revision, it checks GitHub again, at most once a minute, and answers `409 report_outdated` if they still differ. That way a review never describes a different report from the one beside it. Plain counts, such as stars, forks and commits, don't change the revision, so a number quoted in a review can be up to an hour old.
 
 This is shortened. The full types are in [`src/lib/api.ts`](../src/lib/api.ts).
 

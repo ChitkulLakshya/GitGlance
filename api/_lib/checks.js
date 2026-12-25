@@ -99,11 +99,10 @@ const absenceFactor = (contributors) => {
  * days, unless they already show three people, and a contributor list cut short.
  */
 const sharedKnowledge = ({ authors, brief }, { people, capped }) => {
-  if (authors.reduce((sum, a) => sum + a.commits, 0) >= 10) {
-    const factor = absenceFactor(authors);
-    return { absenceFactor: brief && factor < 3 ? null : factor, absenceBasis: 'recent' };
-  }
-  return { absenceFactor: capped ? null : absenceFactor(people), absenceBasis: 'all' };
+  const recent = authors.reduce((sum, a) => sum + a.commits, 0) >= 10;
+  const factor = absenceFactor(recent ? authors : people);
+  const unsettled = recent ? brief && factor < 3 : brief || capped;
+  return { absenceFactor: unsettled ? null : factor, absenceBasis: recent ? 'recent' : 'all' };
 };
 
 const pass = (detail) => ({ status: 'pass', ratio: 1, detail });

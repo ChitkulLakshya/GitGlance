@@ -18,7 +18,7 @@ const FACTS: [string, (r: Report) => string][] = [
   ["Stars", (r) => formatCount(r.repo.stars)],
   ["Forks", (r) => formatCount(r.repo.forks)],
   ["Open issues and PRs", (r) => formatCount(r.repo.openIssues)],
-  ["Commits in the last year", (r) => `${r.activity.complete ? "" : "at least "}${formatCount(r.activity.total)}`],
+  ["Commits in the last year", (r) => r.activity.complete ? formatCount(r.activity.total) : r.activity.total ? `At least ${formatCount(r.activity.total)}` : "Unknown"],
   ["Last commit", (r) => timeAgo(r.repo.lastCommitAt)],
   ["Contributors", (r) => `${r.contributors.count}${r.contributors.capped ? "+" : ""}`],
   ["People doing half the work", (r) => String(r.contributors.absenceFactor ?? "Unknown")],
@@ -37,7 +37,9 @@ const headline = (a: Report, b: Report) => {
 
 const Result = ({ a, b }: { a: Report; b: Report }) => {
   const differing = a.categories.flatMap((c, i) =>
-    c.checks.map((check, j) => ({ a: check, b: b.categories[i].checks[j] })).filter((p) => p.a.status !== p.b.status),
+    c.checks.map((check, j) => ({ a: check, b: b.categories[i].checks[j] })).filter(({ a, b }) =>
+      // Two partial passes can still earn different points.
+      a.status !== b.status || (a.status === "partial" && a.gain !== b.gain)),
   );
   const Names = () => (
     <>

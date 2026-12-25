@@ -116,9 +116,17 @@ Secrets are found by file name only. The contents are never read, and test, exam
 | No oversized files | 2 | 1.5 | Nothing over 5 MB | Any over 5 MB: 30% | |
 | Source files stay readable | 4 | 3.1 | At most 3% of source files over 60 KB | More: 30% | |
 
-## Very large repositories
+## When the facts are incomplete
 
-GitHub doesn't list every file in a very large repository. When the list is cut short, a file that wasn't seen gives "na" instead of a fail.
+A check is only scored on what was actually seen:
+
+| Situation | Not scored |
+| --- | --- |
+| GitHub cut the file list short, as it does for very large repositories | Anything that depends on files that weren't listed, including a clean result for secrets, generated files and file sizes. A secret-looking file that *was* listed still fails |
+| The README couldn't be loaded, or is over 1 MB | Both README checks |
+| GitHub didn't return all recent commits | Steady pace, unless the commits seen already earn full marks |
+
+Only the first 100,000 characters of a README are read.
 
 ## Changing a rule
 

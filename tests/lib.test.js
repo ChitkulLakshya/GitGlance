@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { parseTarget, targetPath } from '../src/lib/parse-target';
 import { formatCount, timeAgo } from '../src/lib/format';
+import { toMarkdown } from '../src/lib/report';
 import checks from '../api/_lib/checks.js';
 
 describe('parseTarget', () => {
@@ -31,7 +32,28 @@ describe('format', () => {
     });
 });
 
+describe('missing data', () => {
+  it('does not invent a date', () => expect(timeAgo(null)).toBe('Unknown'));
+
+  it.each([
+    [{ total: 100, complete: true }, '0 stars, 100 commits in the last year'],
+    [{ total: 100, complete: false }, 'at least 100 commits in the last year'],
+    [{ total: 0, complete: false }, 'an unknown number of commits in the last year'],
+  ])('exports %o as "%s"', (activity, text) => {
+    const report = { repo: { fullName: 'a/b', stars: 0, license: 'MIT' }, score: 50, categories: [], activity, analyzedAt: '2026-01-01' };
+    expect(toMarkdown(report, 'https://x.test')).toContain(text);
+  });
+});
+
 describe('README reader', () => {
+  it.each(['<', '<!--', '![', '[', '[](', '<h1>', '```\n', '# ', '<h1></h'])('is not slowed down by a file full of "%s"', (text) => {
+    const start = performance.now();
+    checks.readReadme(text.repeat(200_000));
+    expect(performance.now() - start).toBeLessThan(500);
+  });
+  it('still drops comments, and keeps text after an unclosed one', () => {
+    expect(checks.readReadme('one <!-- hidden words --> two <!-- three').words).toBe(3);
+  });
   it('does not count shell comments as headings', () => {
     expect(checks.readReadme('# Title\n\n```sh\n# install\nnpm i\n```\n')).toMatchObject({ headings: 1, codeBlocks: 1, hasGuide: false });
   });

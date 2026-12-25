@@ -18,13 +18,15 @@ export const ActivityChart = ({ activity }: { activity: Report["activity"] }) =>
   return (
     <section aria-labelledby="activity">
       <h2 id="activity" className="section-title">
-        {total ? `${complete ? "" : "At least "}${plural(total, "commit")} in the last year` : "No commits in the last year"}
+        {total ? `${complete ? "" : "At least "}${plural(total, "commit")} in the last year` : complete ? "No commits in the last year" : "Commit activity unavailable"}
       </h2>
       <p className="mt-2 min-h-12 text-muted-foreground sm:min-h-6" aria-hidden={shown ? true : undefined}>
         {shown
           ? `${plural(shown.commits, "commit")} in the week of ${formatDay(shown.start)}`
           : !complete
-            ? "GitHub is still counting older commits. Check again in a minute for the full year."
+            ? total
+              ? "GitHub is still counting older commits. Check again in a minute for the full year."
+              : "GitHub didn't return the commit history. Check again in a minute."
             : total && busiest
               ? `Busiest week: ${plural(peak, "commit")}, starting ${formatDay(busiest.start)}.`
               : "The last commit is older than that."}

@@ -11,8 +11,8 @@ const List = ({ title, items }: { title: string; items: string[] }) =>
     </div>
   ) : null;
 
-export const AiReview = ({ fullName }: { fullName: string }) => {
-  const { data, error, isFetching, refetch } = useQuery({ ...reviewQuery(fullName), retry: false, staleTime: Infinity });
+export const AiReview = ({ fullName, revision }: { fullName: string; revision: string }) => {
+  const { data, error, isFetching, refetch } = useQuery({ ...reviewQuery(fullName, revision), retry: false, staleTime: Infinity });
   const notConfigured = error instanceof RequestError && error.code === "ai_not_configured";
 
   return (

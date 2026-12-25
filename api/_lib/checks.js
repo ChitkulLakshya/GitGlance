@@ -46,24 +46,36 @@ const ago = (days) => {
   return `${plural(Math.floor(days / 365), 'year')} ago`;
 };
 
-/** Read a README the way a visitor would: words, headings, code, how-to parts. */
-const readReadme = (markdown) => {
-  if (markdown == null) return null;
+const README_LIMIT = 100_000;
+
+/**
+ * Read a README the way a visitor would: words, headings, code, how-to parts.
+ * Anyone can put anything in a README, so the text is capped and no pattern may
+ * scan past the next opening character. Otherwise a file full of "<" takes
+ * minutes to parse and blocks every other visitor.
+ */
+const readReadme = (full) => {
+  if (full == null) return null;
+  const markdown = full.slice(0, README_LIMIT);
   const fences = /^[ \t]*(```|~~~)[\s\S]*?^[ \t]*\1/gm;
   const codeBlocks = (markdown.match(fences) || []).length + (markdown.match(/^\.\. code(-block)?::/gm) || []).length;
   // Without this, "# install deps" inside a shell snippet would count as a heading.
-  const text = markdown.replace(fences, ' ').replace(/<!--[\s\S]*?-->/g, ' ');
+  const text = markdown
+    .replace(fences, ' ')
+    .split('<!--')
+    .map((part, i) => (i && part.includes('-->') ? part.slice(part.indexOf('-->') + 3) : part))
+    .join(' ');
   const prose = text
-    .replace(/<[^>]+>/g, ' ')
-    .replace(/!\[[^\]]*\]\([^)]*\)/g, ' ')
-    .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
+    .replace(/<[^<>]+>/g, ' ')
+    .replace(/!\[[^[\]]*\]\([^()]*\)/g, ' ')
+    .replace(/\[([^[\]]*)\]\([^()]*\)/g, '$1')
     .replace(/https?:\/\/\S+/g, ' ');
   const words = (prose.match(/[\p{L}\p{N}][\p{L}\p{N}'’-]*/gu) || []).length;
   const headings = [
     ...text.matchAll(/^ {0,3}#{1,4}[ \t]+(.+)$/gm),
     ...text.matchAll(/^(\S.*)\n(?:={3,}|-{3,}|~{3,})[ \t]*$/gm),
-    ...text.matchAll(/<h[1-4][^>]*>([\s\S]*?)<\/h[1-4]>/gi),
-  ].map((m) => m[1].replace(/<[^>]+>/g, '').trim());
+    ...text.matchAll(/<h[1-4][^<>]*>((?:(?!<h[1-4])[\s\S])*?)<\/h[1-4]>/gi),
+  ].map((m) => m[1].replace(/<[^<>]+>/g, '').trim());
   const howTo = /install|usage|getting started|quick ?start|set ?up|how to|running|example|development|documentation/i;
   return { words, codeBlocks, headings: headings.length, hasGuide: headings.some((h) => howTo.test(h)) };
 };
@@ -116,14 +128,18 @@ const buildChecks = (facts) => {
   const add = (category, id, label, max, result) => checks.push({ category, id, label, max, ...result });
 
   // Documentation
+  // null: there is no README. undefined: there may be one, but it couldn't be read.
   const r = readReadme(readme);
+  const unreadable = readme === undefined && na("The README couldn't be read, so this is not scored.");
   add('documentation', 'readme', 'README explains the project', 10,
-    !r ? fail('No README found.', 'Add a README.md that says what the project does, who it is for and how to run it.')
+    unreadable ? unreadable
+      : !r ? fail('No README found.', 'Add a README.md that says what the project does, who it is for and how to run it.')
       : r.words >= 250 && r.headings >= 3 ? pass(`${plural(r.words, 'word')} under ${plural(r.headings, 'heading')}.`)
       : r.words >= 80 ? partial(0.5, `${plural(r.words, 'word')} under ${plural(r.headings, 'heading')}. That is short for a newcomer.`, 'Expand the README past 250 words with sections for features, setup, configuration and usage.')
       : partial(0.2, `Only ${plural(r.words, 'word')}.`, 'Write a fuller README: what it does, a screenshot or example, setup and usage.'));
   add('documentation', 'readme-guide', 'Setup steps you can copy', 5,
-    !r ? fail('No README to hold setup steps.', 'Add a "Getting started" section with the exact commands to install and run the project.')
+    unreadable ? unreadable
+      : !r ? fail('No README to hold setup steps.', 'Add a "Getting started" section with the exact commands to install and run the project.')
       : r.hasGuide && r.codeBlocks ? pass(`A how-to section and ${plural(r.codeBlocks, 'code block')}.`)
       : r.hasGuide || r.codeBlocks ? partial(0.5, r.hasGuide ? 'A how-to section, but no code blocks.' : 'Code blocks, but no setup or usage heading.', 'Put copyable install and run commands under a "Getting started" heading.')
       : fail('No setup section and no code blocks.', 'Add a "Getting started" section with the exact commands to install and run the project.'));
@@ -145,6 +161,7 @@ const buildChecks = (facts) => {
   const ratio = nonTest ? tests.length / nonTest : tests.length;
   add('testing', 'tests', 'Automated tests', 12,
     paths && !source.length ? na('No source files to test.')
+      : tests.length && truncated ? missing()
       : tests.length && ratio >= 0.1 ? pass(`${plural(tests.length, 'test file')} for ${plural(nonTest, 'source file')}.`)
       : tests.length ? partial(0.5, `${plural(tests.length, 'test file')} for ${plural(nonTest, 'source file')}.`, 'Widen coverage, starting with the code that changes most often.')
       : languages[0]?.name === 'Rust' ? na('No test files, but Rust tests often live inside source files, which are not read here.')
@@ -166,12 +183,14 @@ const buildChecks = (facts) => {
     repo.archived ? fail('Archived: read-only on GitHub.', 'Unarchive it to keep maintaining it, or point people to a replacement in the README.')
       : pass('Not archived.'));
   add('maintenance', 'recency', 'Recent commits', 8,
-    idle <= 60 ? pass(`Last commit ${ago(idle)}.`)
+    !lastCommit ? na("GitHub didn't say when the last commit was.")
+      : idle <= 60 ? pass(`Last commit ${ago(idle)}.`)
       : idle <= 365 ? partial(idle <= 180 ? 0.6 : 0.3, `Last commit ${ago(idle)}.`, 'If the project is alive, merge pending work or publish a note about its status.')
       : fail(`Last commit ${ago(idle)}.`, 'Say in the README whether the project is finished, paused or looking for maintainers.'));
   const activeWeeks = commits.weeks.slice(-12).filter((w) => w.commits > 0).length;
   add('maintenance', 'cadence', 'Steady pace', 4,
     activeWeeks >= 6 ? pass(`Commits in ${activeWeeks} of the last 12 weeks.`)
+      : !commits.complete ? na("GitHub didn't return the full commit history.")
       : activeWeeks >= 2 ? partial(0.5, `Commits in ${activeWeeks} of the last 12 weeks.`, 'Ship smaller changes more often so users can see progress.')
       : fail(`Commits in ${activeWeeks} of the last 12 weeks.`, 'Ship smaller changes more often so users can see progress.'));
   const latestRelease = releases?.[0];
@@ -209,7 +228,7 @@ const buildChecks = (facts) => {
   ].filter(Boolean);
   add('community', 'templates', 'Issue and pull request templates', 2,
     templates.length === 2 ? pass('Both found.')
-      : templates.length ? partial(0.5, `Only for ${templates[0]}.`, `Add a template for ${templates[0] === 'issues' ? 'pull requests' : 'issues'} too.`)
+      : templates.length ? missing(partial(0.5, `Only for ${templates[0]}.`, `Add a template for ${templates[0] === 'issues' ? 'pull requests' : 'issues'} too.`))
       : missing(fail('None found.', 'Add templates under .github/ so reports arrive with the details you need.')));
   add('community', 'pull-requests', 'Pull requests get merged', 4,
     !pulls || pulls.closed < 5 ? na('Too few closed pull requests to judge.')
@@ -220,8 +239,7 @@ const buildChecks = (facts) => {
   const secrets = find(SECRET_FILE).filter((p) => !SAMPLE_PATH.test(p));
   add('security', 'secrets', 'No secret-looking files', 6,
     secrets.length ? fail(`Check ${listSome(secrets)}.`, 'If these hold real keys, revoke the keys first, then remove the files and add them to .gitignore.')
-      : paths ? pass(truncated ? 'None among the files GitHub listed.' : 'No .env, key or credential files are committed.')
-      : missing());
+      : missing(pass('No .env, key or credential files are committed.')));
   add('security', 'policy', 'Security policy', 4,
     meta(/^(\.github\/|docs\/)?security(\.[a-z]+)?$/i) ? pass('Found.')
       : missing(fail('No SECURITY.md in this repo.', 'Add SECURITY.md saying how to report a vulnerability privately.')));
@@ -245,17 +263,18 @@ const buildChecks = (facts) => {
   add('structure', 'generated', 'No generated files committed', 4,
     vendored.length ? fail(`${plural(vendored.length, 'installed or cached file')}, such as ${vendored[0]}.`, 'Remove them with git rm -r --cached and add the folder to .gitignore.')
       : built.length ? partial(0.5, `Build output is committed, such as ${built[0]}.`, "Build in CI instead, unless users install straight from this repo.")
-      : paths ? pass('None found.') : missing());
+      : missing(pass('None found.')));
   const big = files ? files.filter((f) => f.size > 5_000_000) : [];
   add('structure', 'large-files', 'No oversized files', 2,
     big.length ? partial(0.3, `${plural(big.length, 'file')} over 5 MB, such as ${big[0].path}.`, 'Move large binaries to Git LFS or a release asset.')
-      : paths ? pass('Everything is under 5 MB.') : missing());
+      : missing(pass('Everything is under 5 MB.')));
   const code = files ? files.filter((f) => SOURCE.test(f.path) && !VENDORED.test(f.path) && !BUILD_OUTPUT.test(f.path) && !/\.min\./.test(f.path)) : [];
   const giants = code.filter((f) => f.size > 60_000).sort((a, b) => b.size - a.size);
   add('structure', 'file-size', 'Source files stay readable', 4,
     paths && !code.length ? na('No source files.')
+      : truncated ? missing()
       : giants.length / (code.length || 1) > 0.03 ? partial(0.3, `${plural(giants.length, 'source file')} over 60 KB. Largest: ${giants[0].path}.`, 'Split the largest files along the seams that already exist in them.')
-      : paths ? pass(giants.length ? `Only ${plural(giants.length, 'source file')} over 60 KB.` : 'No source file is over 60 KB.') : missing());
+      : missing(pass(giants.length ? `Only ${plural(giants.length, 'source file')} over 60 KB.` : 'No source file is over 60 KB.')));
 
   return checks;
 };

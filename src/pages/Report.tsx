@@ -47,7 +47,7 @@ const Score = ({ report }: { report: ReportData }) => {
         </p>
         <p className="leading-relaxed">
           {top.length && reachable > report.score
-            ? `Fixing the top ${top.length === 1 ? "item" : `${top.length} items`} below would bring it to ${reachable}.`
+            ? `Fixing the top ${top.length === 1 ? "item" : `${top.length} items`} below would bring it to about ${reachable}.`
             : "Nothing left to fix. Every scored check passes."}
         </p>
       </div>
@@ -195,7 +195,10 @@ const Report = () => {
   const refresh = async () => {
     setRefreshing(true);
     try {
-      queryClient.setQueryData(query.queryKey, await fetchFreshReport(fullName));
+      const fresh = await fetchFreshReport(fullName);
+      // An older request still on its way must not overwrite this one.
+      await queryClient.cancelQueries({ queryKey: query.queryKey });
+      queryClient.setQueryData(query.queryKey, fresh);
       toast.success("Up to date");
     } catch (e) {
       toast.error((e as Error).message);
@@ -236,7 +239,7 @@ const Report = () => {
 
       <Score report={report} />
       <FixFirst report={report} />
-      <AiReview fullName={repo.fullName} />
+      <AiReview fullName={repo.fullName} revision={report.revision} />
       <div className="page"><ActivityChart activity={report.activity} /></div>
       <div className="page grid gap-14 md:grid-cols-2"><People report={report} /><Languages report={report} /></div>
       <AllChecks report={report} />

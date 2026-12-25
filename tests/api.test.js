@@ -84,6 +84,34 @@ describe('repository report', () => {
     expect(check(body, 'ci').status).toBe('na');
   });
 
+  it('leaves out what a cut-short file list cannot prove', async () => {
+    const body = await report('huge');
+    for (const id of ['readme', 'readme-guide', 'tests', 'templates', 'secrets', 'generated', 'large-files', 'file-size']) {
+      expect([id, check(body, id).status]).toEqual([id, 'na']);
+    }
+  });
+
+  it('does not score a README or commit history that failed to load', async () => {
+    const body = await report('flaky');
+    expect(check(body, 'readme').status).toBe('na');
+    expect(check(body, 'readme-guide').status).toBe('na');
+    expect(check(body, 'cadence').status).toBe('na');
+    expect(body.activity).toMatchObject({ complete: false, total: 0 });
+  });
+
+  it('does not call the pace slow when older commits are unseen', async () => {
+    expect(check(await report('stuck'), 'cadence').status).toBe('na');
+  });
+
+  it('still says when a README is really missing', async () => {
+    expect(check(await report('busy'), 'readme')).toMatchObject({ status: 'fail', detail: 'No README found.' });
+    expect(check(await report('empty'), 'readme').status).toBe('fail');
+  });
+
+  it('averages the middle two for an even number of merges', async () => {
+    expect((await report('flaky')).pulls).toMatchObject({ merged: 6, medianDaysToMerge: 3.5 });
+  });
+
   it('gives gains that add up to the missing points', async () => {
     for (const name of ['healthy', 'risky', 'busy']) {
       const body = await report(name);
@@ -194,6 +222,14 @@ describe('badge', () => {
 });
 
 describe('protection', () => {
+  it('limits badges that need a new report, but not repeat views', async () => {
+    await request(app).get('/api/badge/acme/healthy.svg');
+    const text = async (name) => (await request(app).get(`/api/badge/acme/${name}.svg`).expect(200)).body.toString();
+    for (let i = 0; i < 40; i += 1) await text(`nope${i}`);
+    expect(fake.calls.filter((c) => c.startsWith('GET /repos/acme/nope'))).toHaveLength(29);
+    expect(await text('busy')).toContain('unavailable');
+    expect(await text('healthy')).toMatch(/\d+\/100/);
+  });
   it('serves repeat views from cache, and refreshes at most once a minute', async () => {
     await report('healthy');
     const before = fake.calls.length;

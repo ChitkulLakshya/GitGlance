@@ -95,11 +95,15 @@ const absenceFactor = (contributors) => {
 /**
  * Who holds the project up today. A founder who left years ago can still own
  * most of the all-time commits, so recent work decides when there is enough.
+ * On a very busy project the commits seen may cover only a few days. That can
+ * show that many people share the work, but not that few do.
  */
-const sharedKnowledge = (recentAuthors, contributors) => {
-  const recent = recentAuthors.reduce((sum, a) => sum + a.commits, 0) >= 10;
+const sharedKnowledge = ({ authors, brief }, contributors) => {
+  const factor = absenceFactor(authors);
+  const enough = authors.reduce((sum, a) => sum + a.commits, 0) >= 10;
+  const recent = enough && (!brief || factor >= 3);
   return {
-    absenceFactor: absenceFactor(recent ? recentAuthors : contributors),
+    absenceFactor: recent ? factor : absenceFactor(contributors),
     absenceBasis: recent ? 'recent' : 'all',
   };
 };
@@ -200,10 +204,10 @@ const buildChecks = (facts) => {
       : !latestRelease ? fail('No releases.', 'Tag a version and publish a GitHub release with short notes.')
       : releaseAge <= 365 ? pass(`${latestRelease.tag_name}, ${ago(releaseAge)}.`)
       : partial(0.4, `${latestRelease.tag_name}, ${ago(releaseAge)}.`, 'Publish a new release for the changes since the last one.'));
-  const { absenceFactor: factor, absenceBasis } = sharedKnowledge(commits.authors, contributors);
+  const { absenceFactor: factor, absenceBasis } = sharedKnowledge(commits, contributors);
   const work = absenceBasis === 'recent' ? 'recent commits' : 'all commits';
   add('maintenance', 'absence-factor', 'Shared knowledge', 3,
-    factor === null ? na('No contributor data.')
+    factor === null ? na('Not enough contributor data to judge.')
       : factor >= 3 ? pass(`${factor} people wrote half of ${work}.`)
       : factor === 2 ? partial(0.7, `2 people wrote half of ${work}.`, 'Bring in another regular contributor so the project survives someone leaving.')
       : partial(0.3, `One person wrote at least half of ${work}.`, 'Label a few starter issues and review outside pull requests quickly to grow a second maintainer.'));
@@ -293,10 +297,10 @@ const scoreRepo = (facts) => {
     label: category.label,
     weight: category.weight,
     score: max ? Math.round((got / max) * 100) : null,
-    checks: checks.map(({ ratio, max: points, category: _category, ...check }) => ({
+    checks: checks.map(({ max: points, category: _category, ...check }) => ({
       ...check,
       // What fixing this one check would add to the overall score.
-      gain: check.status === 'na' ? 0 : Math.round((((1 - ratio) * points) / max) * (category.weight / totalWeight) * 1000) / 10,
+      gain: check.status === 'na' ? 0 : Math.round((((1 - check.ratio) * points) / max) * (category.weight / totalWeight) * 1000) / 10,
     })),
   }));
   const score = Math.round(

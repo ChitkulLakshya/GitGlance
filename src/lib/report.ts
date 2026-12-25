@@ -4,6 +4,16 @@ import { formatDay, plural } from "./format";
 export const verdict = (score: number) =>
   score >= 85 ? "Excellent health" : score >= 70 ? "Good health" : score >= 55 ? "Fair health" : score >= 40 ? "Needs work" : "High risk";
 
+/**
+ * Checks that came out differently. Two partial passes can earn different
+ * points, so compare `ratio` as well. Not `gain`: that also depends on which
+ * other checks were scored.
+ */
+export const differences = (a: Report, b: Report) =>
+  a.categories
+    .flatMap((c, i) => c.checks.map((check, j) => ({ a: check, b: b.categories[i].checks[j] })))
+    .filter((p) => p.a.status !== p.b.status || p.a.ratio !== p.b.ratio);
+
 /** The count is a floor, or missing, while GitHub hasn't returned the full history. */
 export const yearOfCommits = ({ total, complete }: Report["activity"]) =>
   complete ? plural(total, "commit") : total ? `at least ${plural(total, "commit")}` : "an unknown number of commits";

@@ -6,8 +6,8 @@ All of these were run on 25 December 2026, on the code after the package updates
 
 | Test | Result |
 | --- | --- |
-| Automated tests (`npm test`) | 95 of 95 passed |
-| Browser checks | 84 of 84 passed |
+| Automated tests (`npm test`) | 102 of 102 passed |
+| Browser checks | 87 of 87 passed |
 | Type check (`npm run typecheck`) | Passed |
 | Build (`npm run build`) | Passed |
 | Known package problems (`npm audit`) | None, after the updates |
@@ -97,6 +97,14 @@ CodeRabbit reviewed the pull request and left 13 comments. Each was checked agai
 | "Check again" could be overwritten by an older request | The older request is cancelled. This one has no test, because the timing is hard to reproduce |
 | After "Check again", the AI review could describe older results | The review is tied to the results it describes |
 
+Three more turned up afterwards. CodeRabbit found the first in one of the fixes above, and the other two came from checking the Linux kernel's report:
+
+| Bug | Fix |
+| --- | --- |
+| Compare could list two identical checks as different, because it compared the points still to gain | It compares the share of points earned |
+| Compare, and the facts given to the AI, said 0 contributors when GitHub wouldn't give a number | They say it's unknown |
+| "One person wrote at least half" could rest on a few busy days, and counted merges | Merges don't count, and a sample covering less than 30 days can't lower the score |
+
 ## Live checks
 
 Run against the Vercel preview of `80eb1e2` on 25 December 2026, with real GitHub data and the real AI model:
@@ -162,6 +170,14 @@ In `tests/lib.test.js`.
 - `exports { total: 100, complete: false } as "at least 100 commits in the last year"`
 - `exports { total: 0, complete: false } as "an unknown number of commits in the last year"`
 
+### Comparing reports (3)
+
+In `tests/lib.test.js`.
+
+- `another status`
+- `the same status but other points`
+- `the same result, worth more elsewhere`
+
 ### README reader (13)
 
 In `tests/lib.test.js`.
@@ -180,13 +196,17 @@ In `tests/lib.test.js`.
 - `understands HTML and underlined headings`
 - `ignores badges and links when counting words`
 
-### Repository report (15)
+### Repository report (19)
 
 In `tests/api.test.js`.
 
 - `scores a healthy repo high, from evidence`
 - `leaves bots out of contributors`
 - `judges shared knowledge on recent work, not on who founded the project`
+- `does not blame one person on the strength of a few busy days`
+- `counts who wrote the commits, not who merged them`
+- `tells a repo with no contributors from one GitHub will not count`
+- `gives a check the same ratio whatever else was scored`
 - `flags an archived repo with committed secrets and node_modules`
 - `drops a homepage that is not http(s)`
 - `handles an empty repo`
@@ -285,7 +305,7 @@ In `tests/api.test.js`.
 - The "What is checked" link lands on that section
 - Searching works by touch on a phone
 
-### Report (14)
+### Report (15)
 
 - The browser tab shows the repository name
 - The project's website link is correct
@@ -301,6 +321,7 @@ In `tests/api.test.js`.
 - "Check again" fetches and confirms a new result
 - The page says when GitHub did not return the commit history
 - The score after fixes is shown as an estimate
+- The page says when GitHub has no contributor data, and does not blame one person
 
 ### Fix first (3)
 
@@ -331,7 +352,7 @@ In `tests/api.test.js`.
 - The badge code is copied
 - Escape closes the badge window
 
-### Compare (6)
+### Compare (8)
 
 - Compare opened from a report already has that repository filled in
 - A missing second repository is explained
@@ -339,6 +360,8 @@ In `tests/api.test.js`.
 - The page names the repository it could not check
 - Comparing a repository with itself is pointed out
 - Two part marks that differ are listed as a difference
+- A check with the same marks is not listed, even if it is worth more in one report
+- Contributors read "Unknown" when GitHub does not give a number
 
 ### Profile (9)
 

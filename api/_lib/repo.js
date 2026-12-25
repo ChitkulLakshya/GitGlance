@@ -41,29 +41,33 @@ const bucketByWeek = (dates, now) => {
   return weeks;
 };
 
-/**
- * A year of commits by week. One page of commits covers most repos exactly.
- * Busier ones use GitHub's statistics, which it computes in the background and
- * answers 202 for until ready; if it stays busy, `complete` is false.
- */
+/** Commits per person. Merges are left out: they show who merged, not who wrote. */
 const countAuthors = (page) => {
   const counts = new Map();
   for (const c of page) {
+    if (c.parents?.length > 1) continue;
     const who = c.author?.login || c.commit?.author?.name;
     if (who && !isBot(who) && c.author?.type !== 'Bot') counts.set(who, (counts.get(who) || 0) + 1);
   }
   return [...counts.values()].sort((a, b) => b - a).map((commits) => ({ commits }));
 };
 
+/**
+ * A year of commits by week. One page of commits covers most repos exactly.
+ * Busier ones use GitHub's statistics, which it computes in the background and
+ * answers 202 for until ready; if it stays busy, `complete` is false. `brief`
+ * means the page was full within a month, so its authors are a narrow sample.
+ */
 const getCommits = async (base, now) => {
   const since = new Date(now - 52 * WEEK).toISOString();
   const res = await github.getOptional(`${base}/commits?since=${since}&per_page=100`);
-  if (res === undefined) return { latest: null, authors: [], weeks: emptyWeeks(now), complete: false };
+  if (res === undefined) return { latest: null, authors: [], brief: false, weeks: emptyWeeks(now), complete: false };
   const page = res?.data || [];
   const dates = page.map((c) => c.commit?.committer?.date).filter(Boolean);
   const latest = dates[0] || null;
   const authors = countAuthors(page);
-  if (page.length < 100) return { latest, authors, weeks: bucketByWeek(dates, now), complete: true };
+  if (page.length < 100) return { latest, authors, brief: false, weeks: bucketByWeek(dates, now), complete: true };
+  const brief = now - Math.min(...dates.map(Date.parse)) < 30 * DAY;
 
   for (let attempt = 0; attempt < 3; attempt += 1) {
     if (attempt) await sleep(1200);
@@ -74,10 +78,10 @@ const getCommits = async (base, now) => {
         start: new Date(w.week * 1000).toISOString().slice(0, 10),
         commits: w.total,
       }));
-      return { latest, authors, weeks, complete: true };
+      return { latest, authors, brief, weeks, complete: true };
     }
   }
-  return { latest, authors, weeks: bucketByWeek(dates, now), complete: false };
+  return { latest, authors, brief, weeks: bucketByWeek(dates, now), complete: false };
 };
 
 const median = (sorted) => {
@@ -193,9 +197,10 @@ const getReport = async (owner, name) => {
       complete: commits.complete,
     },
     contributors: {
-      count: people.length,
+      // null when GitHub won't say, as for the very largest repositories.
+      count: contributorsRes === undefined ? null : people.length,
       capped: (contributorsRes?.data || []).length === 100,
-      ...sharedKnowledge(commits.authors, people),
+      ...sharedKnowledge(commits, people),
       top: people.slice(0, 5).map((c) => ({ ...c, share: Math.round((c.commits / peopleCommits) * 1000) / 10 })),
     },
     latestRelease: releases?.[0]

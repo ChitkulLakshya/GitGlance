@@ -141,6 +141,7 @@ The two POST addresses are from the first version. They accept the same input bu
           "status": "fail",
           "detail": "No CI configuration found.",
           "fix": "Add a GitHub Actions workflow that installs, lints, tests and builds on every pull request.",
+          "ratio": 0,
           "gain": 6.7
         }
       ]

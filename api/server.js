@@ -1,7 +1,5 @@
 const path = require('path');
 require('dotenv').config({ path: path.resolve(__dirname, '../.env') });
-console.log("Current Working Directory:", process.cwd());
-console.log("Loading .env from:", path.resolve(__dirname, '../.env'));
 const app = require('./index');
 
 const PORT = process.env.PORT || 5000;

@@ -2,12 +2,12 @@
 
 ## Results
 
-All of these were run on 25 December 2026, first on commit `80eb1e2` and again after the package updates that followed it. The results were the same both times.
+All of these were run on 25 December 2026, on the code after the package updates and the fixes from code review.
 
 | Test | Result |
 | --- | --- |
-| Automated tests (`npm test`) | 75 of 75 passed |
-| Browser checks | 75 of 75 passed |
+| Automated tests (`npm test`) | 95 of 95 passed |
+| Browser checks | 84 of 84 passed |
 | Type check (`npm run typecheck`) | Passed |
 | Build (`npm run build`) | Passed |
 | Known package problems (`npm audit`) | None, after the updates |
@@ -77,6 +77,26 @@ There were no automated tests. See the [research](RESEARCH.md#32-problems-found)
 | The AI described the number of test files as "high test coverage" | Rule added to the prompt. It can still happen |
 | The home page picture ran behind the text | Layout fixed |
 
+## Bugs found by code review
+
+CodeRabbit reviewed the pull request and left 13 comments. Each was checked against the code, and all 13 were fixed. Its broader notes led to one more fix, the last row here. Eight of the new tests fail on the code as it was before, and the one for hostile READMEs never finished on it.
+
+| Bug | Fix |
+| --- | --- |
+| A README full of `<` characters could block the server. 80 KB took 2.8 seconds, and time grew with the square of the size | Patterns rewritten and size capped. The same file now takes about a millisecond |
+| Badges could use up the shared GitHub limit | Badges that need a new report are limited to 30 a minute for each visitor |
+| A README that failed to load counted as missing | Not scored |
+| A cut-short file list could still earn marks on six checks it couldn't prove | Not scored |
+| A failed or partial commit list counted as a slow pace | Not scored, and the page says so |
+| The typical merge time was too high for an even number of merges | Fixed |
+| A missing push date showed as "last year" | Left out |
+| Exports left out "at least" for partial commit counts | Added |
+| Compare could miss a difference between two part marks | Listed |
+| Totals for large accounts looked complete, but cover 100 repositories | Note added |
+| The score after fixes looked exact | Now says "about" |
+| "Check again" could be overwritten by an older request | The older request is cancelled. This one has no test, because the timing is hard to reproduce |
+| After "Check again", the AI review could describe older results | The review is tied to the results it describes |
+
 ## Live checks
 
 Run against the Vercel preview of `80eb1e2` on 25 December 2026, with real GitHub data and the real AI model:
@@ -133,15 +153,34 @@ In `tests/lib.test.js`.
 - `350 days old reads "last year"`
 - `800 days old reads "2 years ago"`
 
-### README reader (3)
+### Missing data (4)
 
 In `tests/lib.test.js`.
 
+- `does not invent a date`
+- `exports { total: 100, complete: true } as "0 stars, 100 commits in the last year"`
+- `exports { total: 100, complete: false } as "at least 100 commits in the last year"`
+- `exports { total: 0, complete: false } as "an unknown number of commits in the last year"`
+
+### README reader (13)
+
+In `tests/lib.test.js`.
+
+- `is not slowed down by a file full of "<"`
+- `is not slowed down by a file full of "<!--"`
+- `is not slowed down by a file full of "!["`
+- `is not slowed down by a file full of "["`
+- `is not slowed down by a file full of "[]("`
+- `is not slowed down by a file full of "<h1>"`
+- ```` is not slowed down by a file full of "``` ````
+- `is not slowed down by a file full of "# "`
+- `is not slowed down by a file full of "<h1></h"`
+- `still drops comments, and keeps text after an unclosed one`
 - `does not count shell comments as headings`
 - `understands HTML and underlined headings`
 - `ignores badges and links when counting words`
 
-### Repository report (10)
+### Repository report (15)
 
 In `tests/api.test.js`.
 
@@ -154,6 +193,11 @@ In `tests/api.test.js`.
 - `waits for GitHub statistics on busy repos`
 - `says so when statistics never arrive`
 - `does not punish a repo too large to list`
+- `leaves out what a cut-short file list cannot prove`
+- `does not score a README or commit history that failed to load`
+- `does not call the pace slow when older commits are unseen`
+- `still says when a README is really missing`
+- `averages the middle two for an even number of merges`
 - `gives gains that add up to the missing points`
 
 ### Errors (9)
@@ -218,10 +262,11 @@ In `tests/api.test.js`.
 - `shows the score`
 - `stays a valid image when the repo is missing`
 
-### Caching, limits and CORS (4)
+### Caching, limits and CORS (5)
 
 In `tests/api.test.js`.
 
+- `limits badges that need a new report, but not repeat views`
 - `serves repeat views from cache, and refreshes at most once a minute`
 - `shares one fetch between simultaneous visitors`
 - `limits AI requests per visitor`
@@ -240,7 +285,7 @@ In `tests/api.test.js`.
 - The "What is checked" link lands on that section
 - Searching works by touch on a phone
 
-### Report (12)
+### Report (14)
 
 - The browser tab shows the repository name
 - The project's website link is correct
@@ -254,6 +299,8 @@ In `tests/api.test.js`.
 - The report is still there after a reload
 - The browser Back button returns to the report
 - "Check again" fetches and confirms a new result
+- The page says when GitHub did not return the commit history
+- The score after fixes is shown as an estimate
 
 ### Fix first (3)
 
@@ -266,11 +313,13 @@ In `tests/api.test.js`.
 - Pointing at the chart shows that week's commits
 - The tooltip goes away afterwards
 
-### AI review (3)
+### AI review (5)
 
 - Summary and risks appear
 - A failed review leaves the rest of the report working
 - "Try again" brings the review back
+- "Check again" keeps the review when nothing changed
+- "Check again" replaces the review when results changed
 
 ### Sharing and export (7)
 
@@ -282,15 +331,16 @@ In `tests/api.test.js`.
 - The badge code is copied
 - Escape closes the badge window
 
-### Compare (5)
+### Compare (6)
 
 - Compare opened from a report already has that repository filled in
 - A missing second repository is explained
 - The page says which repository scores higher, and by how much
 - The page names the repository it could not check
 - Comparing a repository with itself is pointed out
+- Two part marks that differ are listed as a difference
 
-### Profile (6)
+### Profile (9)
 
 - Private repositories never show, and forks are hidden at first
 - "Include forks" adds them
@@ -298,6 +348,9 @@ In `tests/api.test.js`.
 - Filtering by language works
 - A filter with no matches says so
 - Choosing a repository opens its report
+- A small account has no note about sampling
+- A large account says its totals cover 100 repositories
+- A repository with no push date shows none
 
 ### Recent checks (4)
 
@@ -341,10 +394,11 @@ Each page was scanned with axe, an automated accessibility checker.
 - `/r/acme/nope`
 - `/r/acme/limited`
 
-### No script errors (3)
+### No script errors (4)
 
 Each group of desktop checks finished without a script error on the page.
 
 - Search, report and sharing
 - Fix first, compare and profiles
 - Error messages, offline use and AI failure
+- Missing, partial and changed data

@@ -6,7 +6,8 @@ export const formatCount = (n: number) => (n < 10_000 ? n.toLocaleString("en-US"
 
 export const plural = (n: number, one: string, many = `${one}s`) => `${n.toLocaleString("en-US")} ${n === 1 ? one : many}`;
 
-export const timeAgo = (iso: string, now = Date.now()) => {
+export const timeAgo = (iso: string | null, now = Date.now()) => {
+  if (!iso) return "Unknown";
   const days = (Date.parse(iso) - now) / DAY;
   const age = Math.abs(days);
   if (age < 1 / 24) return "just now";

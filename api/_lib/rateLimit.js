@@ -7,26 +7,35 @@ const { ApiError } = require('./errors');
 const rateLimit = ({ windowMs = 60_000, max }) => {
   const hits = new Map();
 
-  return (req, res, next) => {
+  /** Count one request. Returns the seconds to wait when over the limit, else 0. */
+  const take = (ip) => {
     const now = Date.now();
     if (hits.size > 5000) {
-      for (const [ip, hit] of hits) if (now > hit.resetAt) hits.delete(ip);
+      for (const [old, entry] of hits) if (now > entry.resetAt) hits.delete(old);
     }
-    let hit = hits.get(req.ip);
+    let hit = hits.get(ip);
     if (!hit || now > hit.resetAt) {
       hit = { count: 0, resetAt: now + windowMs };
-      hits.set(req.ip, hit);
+      hits.set(ip, hit);
     }
     hit.count += 1;
-    if (hit.count > max) {
-      const seconds = Math.ceil((hit.resetAt - now) / 1000);
-      res.set('Retry-After', String(seconds));
-      return next(
-        new ApiError(429, 'too_many_requests', `Too many requests. Try again in ${seconds} seconds.`)
-      );
-    }
-    next();
+    return hit.count > max ? Math.ceil((hit.resetAt - now) / 1000) : 0;
   };
+  const tooMany = (seconds) =>
+    new ApiError(429, 'too_many_requests', `Too many requests. Try again in ${seconds} seconds.`);
+
+  const middleware = (req, res, next) => {
+    const seconds = take(req.ip);
+    if (!seconds) return next();
+    res.set('Retry-After', String(seconds));
+    next(tooMany(seconds));
+  };
+  /** For work that is only sometimes expensive: throws instead of answering. */
+  middleware.check = (ip) => {
+    const seconds = take(ip);
+    if (seconds) throw tooMany(seconds);
+  };
+  return middleware;
 };
 
 module.exports = { rateLimit };

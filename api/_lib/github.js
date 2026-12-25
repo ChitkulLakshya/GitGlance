@@ -51,15 +51,16 @@ const get = async (path) => {
 
 /**
  * Same as get(), for data the report can live without. Returns null when GitHub
- * has nothing for it (404, an empty repo's 409...). Rate limits still throw: a
- * report built from half the data would score a repo down for no reason.
+ * has nothing there (404, or 409 for an empty repo) and undefined when it
+ * couldn't say, so a failed request is never mistaken for an empty answer. Rate
+ * limits still throw: a report built from half the data would be unfair.
  */
 const getOptional = async (path) => {
   try {
     return await get(path);
   } catch (error) {
     if (error.code === 'github_rate_limited' || error.code === 'github_token_invalid') throw error;
-    return null;
+    return error.code === 'not_found' || error.extra?.upstream === 409 ? null : undefined;
   }
 };
 

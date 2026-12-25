@@ -16,6 +16,7 @@ const createRouter = () => {
   const reviews = createCache({ ttlMs: 60 * MINUTE });
   const limit = rateLimit({ max: 60 });
   const aiLimit = rateLimit({ max: 20 });
+  const badgeLimit = rateLimit({ max: 30 });
 
   const wrap = (handler) => (req, res, next) => handler(req, res).catch(next);
   const repoParams = (req) => {
@@ -51,7 +52,7 @@ const createRouter = () => {
   router.get('/repos/:owner/:repo/review', aiLimit, wrap(async (req, res) => {
     const target = repoParams(req);
     const analysis = await load(target);
-    const review = await reviews.get(target.key, () => getReview(analysis));
+    const review = await reviews.get(`${target.key}@${analysis.report.revision}`, () => getReview(analysis));
     cacheFor(res, 3600);
     res.json(review);
   }));
@@ -69,7 +70,13 @@ const createRouter = () => {
   router.get('/badge/:owner/:repo.svg', wrap(async (req, res) => {
     res.type('image/svg+xml');
     try {
-      const { report } = await load(repoParams(req));
+      // Views are free. Only a badge that needs a new report counts, because that
+      // spends the GitHub quota everyone shares.
+      const { owner, repo, key } = repoParams(req);
+      const { report } = await reports.get(key, () => {
+        badgeLimit.check(req.ip);
+        return getReport(owner, repo);
+      });
       cacheFor(res, 3600);
       res.send(renderBadge(`${report.score}/100`));
     } catch {

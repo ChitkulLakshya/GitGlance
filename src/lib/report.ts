@@ -4,6 +4,10 @@ import { formatDay, plural } from "./format";
 export const verdict = (score: number) =>
   score >= 85 ? "Excellent health" : score >= 70 ? "Good health" : score >= 55 ? "Fair health" : score >= 40 ? "Needs work" : "High risk";
 
+/** The count is a floor, or missing, while GitHub hasn't returned the full history. */
+export const yearOfCommits = ({ total, complete }: Report["activity"]) =>
+  complete ? plural(total, "commit") : total ? `at least ${plural(total, "commit")}` : "an unknown number of commits";
+
 /** Everything short of a full pass, biggest win first. */
 export const fixes = (report: Report): (Check & { category: string })[] =>
   report.categories
@@ -23,7 +27,7 @@ export const toMarkdown = (report: Report, link: string) => {
     `# ${repo.fullName}: ${report.score}/100`,
     "",
     ...(repo.description ? [repo.description, ""] : []),
-    `**${verdict(report.score)}.** ${plural(repo.stars, "star")}, ${plural(report.activity.total, "commit")} in the last year, ${repo.license ?? "no recognised"} license.`,
+    `**${verdict(report.score)}.** ${plural(repo.stars, "star")}, ${yearOfCommits(report.activity)} in the last year, ${repo.license ?? "no recognised"} license.`,
     "",
     ...(todo.length ? ["## Fix first", "", ...todo.map((c, i) => `${i + 1}. **${c.label}** (+${c.gain}): ${c.fix}`), ""] : []),
     "## Checks",

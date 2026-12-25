@@ -1,9 +1,11 @@
+const { createHash } = require('node:crypto');
 const github = require('./github');
 const { ApiError } = require('./errors');
 const { scoreRepo, sharedKnowledge } = require('./checks');
 
 const DAY = 86_400_000;
 const WEEK = 7 * DAY;
+const MAX_TEXT_FILE = 1_000_000;
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const isBot = (login) => /\[bot\]$/.test(login || '');
 
@@ -55,7 +57,9 @@ const countAuthors = (page) => {
 
 const getCommits = async (base, now) => {
   const since = new Date(now - 52 * WEEK).toISOString();
-  const page = (await github.getOptional(`${base}/commits?since=${since}&per_page=100`))?.data || [];
+  const res = await github.getOptional(`${base}/commits?since=${since}&per_page=100`);
+  if (res === undefined) return { latest: null, authors: [], weeks: emptyWeeks(now), complete: false };
+  const page = res?.data || [];
   const dates = page.map((c) => c.commit?.committer?.date).filter(Boolean);
   const latest = dates[0] || null;
   const authors = countAuthors(page);
@@ -76,6 +80,11 @@ const getCommits = async (base, now) => {
   return { latest, authors, weeks: bucketByWeek(dates, now), complete: false };
 };
 
+const median = (sorted) => {
+  const middle = Math.floor(sorted.length / 2);
+  return sorted.length % 2 ? sorted[middle] : (sorted[middle - 1] + sorted[middle]) / 2;
+};
+
 const summarisePulls = (pulls) => {
   if (!pulls) return null;
   const closed = pulls.filter((p) => !isBot(p.user?.login));
@@ -85,7 +94,7 @@ const summarisePulls = (pulls) => {
     closed: closed.length,
     merged: merged.length,
     mergedShare: closed.length ? merged.length / closed.length : 0,
-    medianDaysToMerge: days.length >= 5 ? Math.round(days[Math.floor(days.length / 2)] * 10) / 10 : null,
+    medianDaysToMerge: days.length >= 5 ? Math.round(median(days) * 10) / 10 : null,
   };
 };
 
@@ -120,16 +129,19 @@ const getReport = async (owner, name) => {
   const files = treeRes?.data?.tree
     ? treeRes.data.tree.filter((f) => f.type === 'blob').map((f) => ({ path: f.path, size: f.size || 0 }))
     : null;
-  const readmePath = files
-    ?.map((f) => f.path)
-    .filter((p) => /^(\.github\/|docs\/)?readme(\.(md|markdown|rst|txt|adoc))?$/i.test(p))
-    .sort((a, b) => a.split('/').length - b.split('/').length)[0];
-  const [readme, manifest] = await Promise.all([
-    readmePath ? github.getRawFile(repo.owner.login, repo.name, branch, readmePath) : null,
-    files?.some((f) => f.path === 'package.json')
-      ? github.getRawFile(repo.owner.login, repo.name, branch, 'package.json')
-      : null,
+  const truncated = Boolean(treeRes?.data?.truncated);
+  const readFile = (file) =>
+    file && file.size <= MAX_TEXT_FILE ? github.getRawFile(repo.owner.login, repo.name, branch, file.path) : null;
+  const readmeFile = files
+    ?.filter((f) => /^(\.github\/|docs\/)?readme(\.(md|markdown|rst|txt|adoc))?$/i.test(f.path))
+    .sort((a, b) => a.path.split('/').length - b.path.split('/').length)[0];
+  const [readmeText, manifest] = await Promise.all([
+    readFile(readmeFile),
+    readFile(files?.find((f) => f.path === 'package.json')),
   ]);
+  // No README is only a fact when the whole file list was seen, or the repo is empty.
+  const noReadme = !readmeFile && !truncated && treeRes !== undefined;
+  const readme = readmeText ?? (noReadme ? null : undefined);
 
   const languageBytes = Object.entries(languagesRes?.data || {}).sort((a, b) => b[1] - a[1]);
   const totalBytes = languageBytes.reduce((sum, [, bytes]) => sum + bytes, 0);
@@ -148,7 +160,7 @@ const getReport = async (owner, name) => {
   const result = scoreRepo({
     repo, files, readme, languages, commits, releases, pulls, now,
     contributors: people,
-    truncated: Boolean(treeRes?.data?.truncated),
+    truncated,
     // GitHub finds organisation-wide defaults here that the file list can't show.
     profile: profileRes?.data,
   });
@@ -172,6 +184,8 @@ const getReport = async (owner, name) => {
       lastCommitAt: commits.latest || repo.pushed_at,
     },
     ...result,
+    // Changes when any check result does, so an AI review can't outlive its facts.
+    revision: createHash('sha256').update(JSON.stringify(result)).digest('hex').slice(0, 12),
     languages,
     activity: {
       weeks: commits.weeks,
@@ -189,7 +203,7 @@ const getReport = async (owner, name) => {
       : null,
     pulls,
     fileCount: files ? files.length : null,
-    filesTruncated: Boolean(treeRes?.data?.truncated),
+    filesTruncated: truncated,
     analyzedAt: new Date(now).toISOString(),
   };
 

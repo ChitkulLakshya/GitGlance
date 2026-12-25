@@ -34,9 +34,11 @@ export interface Report {
     topics: string[];
     archived: boolean;
     createdAt: string;
-    lastCommitAt: string;
+    lastCommitAt: string | null;
   };
   score: number;
+  /** Changes when any check result does. */
+  revision: string;
   categories: Category[];
   languages: { name: string; share: number }[];
   activity: { weeks: { start: string; commits: number }[]; total: number; complete: boolean };
@@ -73,7 +75,7 @@ export interface ProfileRepo {
   fork: boolean;
   archived: boolean;
   license: string | null;
-  pushedAt: string;
+  pushedAt: string | null;
 }
 
 export interface Profile {
@@ -135,9 +137,9 @@ export const reportQuery = (fullName: string) => ({
 
 export const fetchFreshReport = (fullName: string) => get<Report>(`/repos/${repoPath(fullName)}?fresh=1`);
 
-export const reviewQuery = (fullName: string) => ({
-  queryKey: ["review", fullName.toLowerCase()],
-  queryFn: ({ signal }: { signal: AbortSignal }) => get<Review>(`/repos/${repoPath(fullName)}/review`, signal),
+export const reviewQuery = (fullName: string, revision: string) => ({
+  queryKey: ["review", fullName.toLowerCase(), revision],
+  queryFn: ({ signal }: { signal: AbortSignal }) => get<Review>(`/repos/${repoPath(fullName)}/review?v=${revision}`, signal),
 });
 
 export const profileQuery = (login: string) => ({

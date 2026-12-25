@@ -113,7 +113,7 @@ A report uses 8 GitHub requests. A repository with 100 or more commits in the pa
 | `GET /api/health` | Whether an AI key and GitHub token are set. Never their values | |
 | `GET /api/repos/:owner/:repo` | The report | 10 minutes |
 | `GET /api/repos/:owner/:repo?fresh=1` | A new report, at most once a minute | |
-| `GET /api/repos/:owner/:repo/review` | The AI review | 60 minutes |
+| `GET /api/repos/:owner/:repo/review` | The AI review | 60 minutes, or until a check result changes |
 | `GET /api/users/:login` | A profile | 10 minutes |
 | `GET /api/badge/:owner/:repo.svg` | A badge. Grey and "unavailable" if the report fails | Uses the report |
 | `POST /api/public/analyze` | The report, from `{"url": "..."}` | Uses the report |
@@ -127,6 +127,7 @@ The two POST addresses are from the first version. They accept the same input bu
 {
   "repo": { "fullName": "owner/repo", "stars": 5, "license": null, "archived": false },
   "score": 41,
+  "revision": "3f9a1c07be52",
   "categories": [
     {
       "id": "testing",
@@ -155,6 +156,8 @@ The two POST addresses are from the first version. They accept the same input bu
 }
 ```
 
+`revision` changes whenever a check result does. The page adds it to the review address as `?v=`, so a review always matches the report beside it.
+
 This is shortened. The full types are in [`src/lib/api.ts`](../src/lib/api.ts).
 
 ### Errors
@@ -179,7 +182,8 @@ Every error is `{"error": "message for people", "code": "for_programs"}`. Rate l
 | --- | --- |
 | Reports and profiles for each visitor | 60 a minute |
 | AI reviews for each visitor | 20 a minute |
-| Badges | No limit |
+| Badges that need a new report, for each visitor | 30 a minute. Repeat views are free |
+| Largest README or `package.json` read | 1 MB, and only the first 100,000 characters of a README are scored |
 | Wait for one GitHub reply | 12 seconds |
 | Wait for one Groq reply | 30 seconds, with one retry |
 | Saved entries in each cache | 200 |
@@ -197,6 +201,8 @@ The cache and limits live in one function's memory. A new instance starts empty,
 ## Privacy and security
 
 - Private repositories return "not found", even when the server's token could read them.
+- **A repository that was public and becomes private can still be shown for a while**, because saved copies aren't recalled: up to about 30 minutes for reports and profiles, and a little over 2 hours for badges and AI reviews.
+- Use a `GITHUB_TOKEN` that can only read public repositories. Then nothing private can be read, even if a repository changes while it is being checked.
 - The GitHub token and Groq key stay on the server and are not logged.
 - Recent checks are saved only in the visitor's browser.
 - A repository's website link is used only if it starts with `http://` or `https://`.

@@ -19,7 +19,7 @@ const Repos = ({ profile }: { profile: ProfileData }) => {
     const needle = text.trim().toLowerCase();
     return profile.repos
       .filter((r) => (forks || !r.fork) && (!needle || `${r.name} ${r.description ?? ""} ${r.language ?? ""}`.toLowerCase().includes(needle)))
-      .sort((a, b) => sort === "stars" ? b.stars - a.stars : sort === "name" ? a.name.localeCompare(b.name) : Date.parse(b.pushedAt) - Date.parse(a.pushedAt));
+      .sort((a, b) => sort === "stars" ? b.stars - a.stars : sort === "name" ? a.name.localeCompare(b.name) : Date.parse(b.pushedAt ?? "1970-01-01") - Date.parse(a.pushedAt ?? "1970-01-01"));
   }, [profile.repos, text, sort, forks]);
   const field = "h-11 rounded-xl border border-slate-300 bg-white px-3 outline-none focus:border-primary focus:ring-4 focus:ring-primary/15";
 
@@ -47,7 +47,7 @@ const Repos = ({ profile }: { profile: ProfileData }) => {
                 {r.language && <span>{r.language}</span>}
                 <span className="inline-flex items-center gap-1"><Star aria-hidden className="h-4 w-4" />{formatCount(r.stars)}<span className="sr-only"> stars</span></span>
                 <span className="inline-flex items-center gap-1"><GitFork aria-hidden className="h-4 w-4" />{formatCount(r.forks)}<span className="sr-only"> forks</span></span>
-                <span>{timeAgo(r.pushedAt)}</span>
+                {r.pushedAt && <span>{timeAgo(r.pushedAt)}</span>}
               </span>
             </Link>
           </li>
@@ -88,6 +88,7 @@ const Profile = () => {
         <dl className="mt-7 grid grid-cols-2 gap-x-6 gap-y-5 border-y border-border py-5 sm:grid-cols-3 lg:grid-cols-6">
           {facts.map(([label, value]) => <div key={label}><dt className="text-sm text-muted-foreground">{label}</dt><dd className="mt-0.5 text-lg font-bold">{value}</dd></div>)}
         </dl>
+        {profile.capped && <p className="mt-3 text-sm text-muted-foreground">Followers and public repositories cover the whole account. Everything else here counts only the 100 most recently updated repositories.</p>}
       </header>
       {languages.length > 0 && (
         <section aria-labelledby="user-languages">

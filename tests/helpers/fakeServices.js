@@ -60,7 +60,12 @@ const REPOS = {
     stats: Array.from({ length: 52 }, (_, i) => ({ week: Math.floor((Date.now() - (52 - i) * 7 * DAY) / 1000), total: 40 + i })),
   },
   'acme/stuck': { repo: repo('acme', 'stuck'), languages: { Go: 10 }, tree: tree(['main.go']), commits: Array.from({ length: 100 }, () => commit(1)), contributors: [], releases: [], statsPending: 99 },
-  'acme/huge': { repo: repo('acme', 'huge'), languages: { C: 10 }, tree: tree(['main.c', 'Makefile'], true), commits: [commit(1)], contributors: [person('a', 5)], releases: [] },
+  'acme/huge': { repo: repo('acme', 'huge'), languages: { C: 10 }, tree: tree(['main.c', 'Makefile', 'main_test.c', '.github/pull_request_template.md'], true), commits: [commit(1)], contributors: [person('a', 5)], releases: [] },
+  // The basics load, but the commit list and the README fail.
+  'acme/flaky': {
+    repo: repo('acme', 'flaky'), languages: { Go: 10 }, tree: tree(['README.md', 'main.go']), status: { commits: 500 }, contributors: [person('a', 5)], releases: [],
+    pulls: [1, 2, 3, 4, 5, 6].map((days) => ({ user: { login: 'ada' }, created_at: iso(10 + days), merged_at: iso(10) })),
+  },
   'acme/private': { repo: repo('acme', 'private', { private: true }) },
 };
 

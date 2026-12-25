@@ -68,6 +68,10 @@ npm test
 
 The tests run offline against stand-ins for GitHub and Groq in [`tests/helpers`](tests/helpers/fakeServices.js).
 
+## Documentation
+
+Research, plan, implementation, scoring rules and test results are in [`docs/`](docs/README.md).
+
 ## Deployment
 
 Import the repository in Vercel and add the variables above. Server code sits in `api/_lib` on purpose: Vercel turns every other file under `api/` into its own function, and the Hobby plan allows 12.

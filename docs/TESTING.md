@@ -2,7 +2,7 @@
 
 ## Results
 
-All of these were run on 25 December 2026 on commit `80eb1e2`, the code in the pull request before these documents were added.
+All of these were run on 25 December 2026, first on commit `80eb1e2` and again after the package updates that followed it. The results were the same both times.
 
 | Test | Result |
 | --- | --- |
@@ -10,6 +10,7 @@ All of these were run on 25 December 2026 on commit `80eb1e2`, the code in the p
 | Browser checks | 75 of 75 passed |
 | Type check (`npm run typecheck`) | Passed |
 | Build (`npm run build`) | Passed |
+| Known package problems (`npm audit`) | None, after the updates |
 | CI on the pull request | Passed |
 | Vercel preview with live GitHub and AI | Passed, see [Live checks](#live-checks) |
 | Linter (`npm run lint`) | **Fails:** 9 errors and 11 warnings, all in older files that this work didn't touch |

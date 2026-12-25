@@ -13,7 +13,7 @@ flowchart LR
 
 | Part | Built with |
 | --- | --- |
-| Front end | React 18, Vite 5, TypeScript, Tailwind CSS, Radix UI, TanStack Query, React Router 6 |
+| Front end | React 18, Vite 6, TypeScript, Tailwind CSS, Radix UI, TanStack Query, React Router 7 |
 | Back end | Node 22, Express 4, groq-sdk |
 | Tests | Vitest and Supertest |
 | Hosting | Vercel: static files, plus one function for everything under `/api` |
@@ -210,7 +210,18 @@ The cache and limits live in one function's memory. A new instance starts empty,
 - **Report order:** score, Fix first, AI review, then details. The most useful part comes first.
 - **Status is never colour alone.** Each check has an icon and text.
 - **Phones:** single column, with touch-sized controls.
-- **Loading:** report, comparison and profile pages load only when opened. The main script is 264 KB (84 KB compressed). The first version's was 723 KB.
+- **Loading:** report, comparison and profile pages load only when opened. The main script is 283 KB (92 KB compressed). The first version's was 723 KB.
+
+## Packages
+
+`npm ci` installs exactly what `package-lock.json` lists. `npm audit` found no known problems on 25 December 2026.
+
+Two entries under `overrides` in `package.json` replace old sub-packages that their parents still ask for:
+
+| Override | Why | Remove it when |
+| --- | --- | --- |
+| `@grpc/grpc-js` | Firebase 12 asks for a version with known problems. Firebase 13 needs Node 24 | Firebase is removed, or the project moves to Node 24 |
+| `postcss-selector-parser`, for `@tailwindcss/typography` | The plugin asks for an old version | The plugin updates it |
 
 ## Settings
 

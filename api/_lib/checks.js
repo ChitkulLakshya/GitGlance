@@ -80,6 +80,18 @@ const absenceFactor = (contributors) => {
   return contributors.length;
 };
 
+/**
+ * Who holds the project up today. A founder who left years ago can still own
+ * most of the all-time commits, so recent work decides when there is enough.
+ */
+const sharedKnowledge = (recentAuthors, contributors) => {
+  const recent = recentAuthors.reduce((sum, a) => sum + a.commits, 0) >= 10;
+  return {
+    absenceFactor: absenceFactor(recent ? recentAuthors : contributors),
+    absenceBasis: recent ? 'recent' : 'all',
+  };
+};
+
 const pass = (detail) => ({ status: 'pass', ratio: 1, detail });
 const partial = (ratio, detail, fix) => ({ status: 'partial', ratio, detail, fix });
 const fail = (detail, fix) => ({ status: 'fail', ratio: 0, detail, fix });
@@ -169,12 +181,13 @@ const buildChecks = (facts) => {
       : !latestRelease ? fail('No releases.', 'Tag a version and publish a GitHub release with short notes.')
       : releaseAge <= 365 ? pass(`${latestRelease.tag_name}, ${ago(releaseAge)}.`)
       : partial(0.4, `${latestRelease.tag_name}, ${ago(releaseAge)}.`, 'Publish a new release for the changes since the last one.'));
-  const factor = absenceFactor(contributors);
+  const { absenceFactor: factor, absenceBasis } = sharedKnowledge(commits.authors, contributors);
+  const work = absenceBasis === 'recent' ? "the last year's commits" : 'all commits';
   add('maintenance', 'absence-factor', 'Shared knowledge', 3,
     factor === null ? na('No contributor data.')
-      : factor >= 3 ? pass(`${factor} people account for half the commits.`)
-      : factor === 2 ? partial(0.7, '2 people account for half the commits.', 'Bring in another regular contributor so the project survives someone leaving.')
-      : partial(0.3, contributors.length === 1 ? 'One person wrote every commit.' : 'One person wrote at least half the commits.', 'Label a few starter issues and review outside pull requests quickly to grow a second maintainer.'));
+      : factor >= 3 ? pass(`${factor} people wrote half of ${work}.`)
+      : factor === 2 ? partial(0.7, `2 people wrote half of ${work}.`, 'Bring in another regular contributor so the project survives someone leaving.')
+      : partial(0.3, `One person wrote at least half of ${work}.`, 'Label a few starter issues and review outside pull requests quickly to grow a second maintainer.'));
 
   // Community
   const licence = repo.license && repo.license.spdx_id !== 'NOASSERTION' ? repo.license : null;
@@ -273,4 +286,4 @@ const scoreRepo = (facts) => {
   return { score, categories };
 };
 
-module.exports = { CATEGORIES, scoreRepo, readReadme, absenceFactor };
+module.exports = { CATEGORIES, scoreRepo, readReadme, absenceFactor, sharedKnowledge };

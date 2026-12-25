@@ -7,7 +7,7 @@ import { createServer } from 'node:http';
 
 const DAY = 86_400_000;
 const iso = (daysAgo) => new Date(Date.now() - daysAgo * DAY).toISOString();
-const commit = (daysAgo) => ({ commit: { committer: { date: iso(daysAgo) } } });
+const commit = (daysAgo, login = 'ada') => ({ author: { login }, commit: { author: { name: login }, committer: { date: iso(daysAgo) } } });
 const person = (login, contributions, type = 'User') => ({
   login, contributions, type, avatar_url: '/logo.svg', html_url: `https://github.com/${login}`,
 });
@@ -38,7 +38,7 @@ const REPOS = {
     }),
     languages: { TypeScript: 90000, CSS: 8000, HTML: 2000 },
     tree: tree(healthyFiles),
-    commits: Array.from({ length: 60 }, (_, i) => commit(i * 5 + 0.5)),
+    commits: Array.from({ length: 60 }, (_, i) => commit(i * 5 + 0.5, ['lin', 'sam', 'kit', 'dependabot[bot]'][i % 4])),
     contributors: [person('ada', 40), person('lin', 35), person('sam', 30), person('kit', 20), person('renovate[bot]', 500, 'Bot')],
     releases: [{ tag_name: 'v2.1.0', html_url: 'https://github.com/acme/healthy/releases/v2.1.0', published_at: iso(20), draft: false }],
     pulls: Array.from({ length: 10 }, (_, i) => ({ user: { login: 'ada' }, created_at: iso(10 + i), merged_at: i < 8 ? iso(8 + i) : null })),

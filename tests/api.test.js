@@ -38,7 +38,12 @@ describe('repository report', () => {
   it('leaves bots out of contributors', async () => {
     const { contributors } = await report('healthy');
     expect(contributors.top.map((c) => c.login)).toEqual(['ada', 'lin', 'sam', 'kit']);
-    expect(contributors.absenceFactor).toBe(2);
+  });
+
+  it('judges shared knowledge on recent work, not on who founded the project', async () => {
+    // ada leads the all-time list but wrote none of the last year's commits.
+    expect((await report('healthy')).contributors).toMatchObject({ absenceFactor: 2, absenceBasis: 'recent' });
+    expect((await report('risky')).contributors).toMatchObject({ absenceFactor: 1, absenceBasis: 'all' });
   });
 
   it('flags an archived repo with committed secrets and node_modules', async () => {

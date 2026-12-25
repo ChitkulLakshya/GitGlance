@@ -1,6 +1,6 @@
 const github = require('./github');
 const { ApiError } = require('./errors');
-const { scoreRepo, absenceFactor } = require('./checks');
+const { scoreRepo, sharedKnowledge } = require('./checks');
 
 const DAY = 86_400_000;
 const WEEK = 7 * DAY;
@@ -44,12 +44,22 @@ const bucketByWeek = (dates, now) => {
  * Busier ones use GitHub's statistics, which it computes in the background and
  * answers 202 for until ready; if it stays busy, `complete` is false.
  */
+const countAuthors = (page) => {
+  const counts = new Map();
+  for (const c of page) {
+    const who = c.author?.login || c.commit?.author?.name;
+    if (who && !isBot(who) && c.author?.type !== 'Bot') counts.set(who, (counts.get(who) || 0) + 1);
+  }
+  return [...counts.values()].sort((a, b) => b - a).map((commits) => ({ commits }));
+};
+
 const getCommits = async (base, now) => {
   const since = new Date(now - 52 * WEEK).toISOString();
   const page = (await github.getOptional(`${base}/commits?since=${since}&per_page=100`))?.data || [];
   const dates = page.map((c) => c.commit?.committer?.date).filter(Boolean);
   const latest = dates[0] || null;
-  if (page.length < 100) return { latest, weeks: bucketByWeek(dates, now), complete: true };
+  const authors = countAuthors(page);
+  if (page.length < 100) return { latest, authors, weeks: bucketByWeek(dates, now), complete: true };
 
   for (let attempt = 0; attempt < 3; attempt += 1) {
     if (attempt) await sleep(1200);
@@ -60,10 +70,10 @@ const getCommits = async (base, now) => {
         start: new Date(w.week * 1000).toISOString().slice(0, 10),
         commits: w.total,
       }));
-      return { latest, weeks, complete: true };
+      return { latest, authors, weeks, complete: true };
     }
   }
-  return { latest, weeks: bucketByWeek(dates, now), complete: false };
+  return { latest, authors, weeks: bucketByWeek(dates, now), complete: false };
 };
 
 const summarisePulls = (pulls) => {
@@ -171,7 +181,7 @@ const getReport = async (owner, name) => {
     contributors: {
       count: people.length,
       capped: (contributorsRes?.data || []).length === 100,
-      absenceFactor: absenceFactor(people),
+      ...sharedKnowledge(commits.authors, people),
       top: people.slice(0, 5).map((c) => ({ ...c, share: Math.round((c.commits / peopleCommits) * 1000) / 10 })),
     },
     latestRelease: releases?.[0]

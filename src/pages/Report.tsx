@@ -96,16 +96,18 @@ const FixFirst = ({ report }: { report: ReportData }) => {
 };
 
 const People = ({ report }: { report: ReportData }) => {
-  const { count, capped, top, absenceFactor } = report.contributors;
+  const { count, capped, top, absenceFactor, absenceBasis } = report.contributors;
+  const work = absenceBasis === "recent" ? "the last year's commits" : "all commits";
   return (
     <section aria-labelledby="people">
       <h2 id="people" className="section-title">{count ? `${count}${capped ? "+" : ""} ${count === 1 ? "contributor" : "contributors"}` : "Contributors"}</h2>
       <p className="mt-2 text-muted-foreground">
         {!count ? "GitHub has no contributor data for this repository."
-          : absenceFactor === 1 ? "The project leans on one person for at least half its commits."
-          : `${absenceFactor} people account for half the commits.`}
+          : absenceFactor === 1 ? `One person wrote at least half of ${work}.`
+          : `${absenceFactor} people wrote half of ${work}.`}
       </p>
-      <ul className="mt-5 space-y-4">
+      {top.length > 1 && <h3 className="mt-5 text-sm font-bold">Most commits, all time</h3>}
+      <ul className="mt-4 space-y-4">
         {top.map((c) => (
           <li key={c.login} className="grid grid-cols-[2.25rem_1fr] items-center gap-3">
             <img src={c.avatarUrl} alt="" loading="lazy" className="h-9 w-9 rounded-full bg-secondary" />

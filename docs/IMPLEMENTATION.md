@@ -113,7 +113,7 @@ A report uses 8 GitHub requests. A repository with 100 or more commits in the pa
 | `GET /api/health` | Whether an AI key and GitHub token are set. Never their values | |
 | `GET /api/repos/:owner/:repo` | The report | 10 minutes |
 | `GET /api/repos/:owner/:repo?fresh=1` | A new report, at most once a minute | |
-| `GET /api/repos/:owner/:repo/review` | The AI review | 60 minutes, or until a check result changes |
+| `GET /api/repos/:owner/:repo/review` | The AI review | 60 minutes, or until the report's `revision` changes |
 | `GET /api/users/:login` | A profile | 10 minutes |
 | `GET /api/badge/:owner/:repo.svg` | A badge. Grey and "unavailable" if the report fails | Uses the report |
 | `POST /api/public/analyze` | The report, from `{"url": "..."}` | Uses the report |
@@ -157,7 +157,7 @@ The two POST addresses are from the first version. They accept the same input bu
 }
 ```
 
-`revision` changes whenever a check result does. The page adds it to the review address as `?v=`, so a review always matches the report beside it.
+`revision` changes whenever a check result, the README, `package.json` or the file list does. The page adds it to the review address as `?v=`. If the server's report has another revision, it checks GitHub again, at most once a minute, and answers `409 report_outdated` if they still differ. That way a review never describes a different report from the one beside it. Counts such as stars don't change the revision.
 
 This is shortened. The full types are in [`src/lib/api.ts`](../src/lib/api.ts).
 
@@ -169,6 +169,7 @@ Every error is `{"error": "message for people", "code": "for_programs"}`. Rate l
 | --- | --- | --- |
 | 400 | `invalid_repo`, `invalid_user`, `bad_request` | The input can't be read |
 | 404 | `repo_not_found`, `user_not_found`, `no_route` | Nothing there. Private repositories look the same |
+| 409 | `report_outdated` | The AI review asked for belongs to another version of the report |
 | 429 | `too_many_requests` | This visitor is asking too often |
 | 429 | `github_rate_limited` | The server has used its GitHub limit |
 | 502 | `github_unreachable`, `github_error` | GitHub has a problem |

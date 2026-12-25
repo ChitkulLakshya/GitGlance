@@ -18,6 +18,7 @@ beforeEach(() => {
   app = createApp(); // fresh caches and rate limits
   fake.calls.length = 0;
   fake.state.ai = 'ok';
+  fake.state.files = {};
   process.env.GROQ_API_KEY = 'gsk_test';
 });
 
@@ -50,8 +51,8 @@ describe('repository report', () => {
     const body = await report('kernel');
     expect(body.contributors).toMatchObject({ count: null, absenceFactor: null });
     expect(check(body, 'absence-factor').status).toBe('na');
-    // Where GitHub lists contributors, the whole history decides instead.
-    expect((await report('busy')).contributors).toMatchObject({ absenceFactor: 1, absenceBasis: 'all' });
+    // Nor on all-time totals, which GitHub counts with merges included.
+    expect((await report('busy')).contributors).toMatchObject({ count: 2, absenceFactor: null });
   });
 
   it('counts who wrote the commits, not who merged them', async () => {
@@ -203,6 +204,46 @@ describe('AI review', () => {
     expect(prompt).toContain('bullmq');
     expect(prompt).toContain('npm install healthy');
   });
+  describe('beside a report', () => {
+    const reviewOf = (revision) => request(app).get(`/api/repos/acme/healthy/review?v=${revision}`);
+    const editReadme = () => {
+      fake.state.files['README.md'] = readme.replace('npm install healthy', 'npm install healthier');
+    };
+    let readme;
+    beforeAll(async () => {
+      readme = await (await fetch(`${fake.env.GITHUB_RAW_URL}/acme/healthy/main/README.md`)).text();
+    });
+
+    it('answers when they match', async () => {
+      await reviewOf((await report('healthy')).revision).expect(200);
+    });
+    it('refuses, without asking the AI, when they do not', async () => {
+      const res = await reviewOf('someotherone').expect(409);
+      expect(res.body.code).toBe('report_outdated');
+      expect(res.headers['cache-control']).toBe('no-store');
+      expect(fake.calls.some((c) => c.includes('chat/completions'))).toBe(false);
+    });
+    it('notices a README edit that changes no score', async () => {
+      const before = await report('healthy');
+      editReadme();
+      app = createApp();
+      const after = await report('healthy');
+      expect(after.categories).toEqual(before.categories);
+      expect(after.revision).not.toBe(before.revision);
+    });
+    it('catches up when this server holds the older report', async () => {
+      await report('healthy');
+      editReadme();
+      const { revision } = (await request(createApp()).get('/api/repos/acme/healthy')).body;
+      const later = Date.now() + 120_000;
+      const clock = vi.spyOn(Date, 'now').mockReturnValue(later);
+      const res = await reviewOf(revision);
+      clock.mockRestore();
+      expect(res.status).toBe(200);
+      expect(fake.state.lastPrompt.messages[1].content).toContain('npm install healthier');
+    });
+  });
+
   it('repairs a reply in the wrong shape', async () => {
     fake.state.ai = 'odd';
     const { body } = await review().expect(200);
@@ -254,7 +295,9 @@ describe('protection', () => {
     const text = async (name) => (await request(app).get(`/api/badge/acme/${name}.svg`).expect(200)).body.toString();
     for (let i = 0; i < 40; i += 1) await text(`nope${i}`);
     expect(fake.calls.filter((c) => c.startsWith('GET /repos/acme/nope'))).toHaveLength(29);
-    expect(await text('busy')).toContain('unavailable');
+    const limited = await request(app).get('/api/badge/acme/busy.svg').expect(200);
+    expect(limited.body.toString()).toContain('unavailable');
+    expect(limited.headers['cache-control']).toBe('no-store'); // or everyone would see it
     expect(await text('healthy')).toMatch(/\d+\/100/);
   });
   it('serves repeat views from cache, and refreshes at most once a minute', async () => {

@@ -51,7 +51,14 @@ const createRouter = () => {
 
   router.get('/repos/:owner/:repo/review', aiLimit, wrap(async (req, res) => {
     const target = repoParams(req);
-    const analysis = await load(target);
+    // `v` names the report on the visitor's screen. This server may hold an older
+    // one, so look again before saying the two don't match.
+    const wanted = req.query.v;
+    let analysis = await load(target);
+    if (wanted && wanted !== analysis.report.revision) analysis = await load(target, true);
+    if (wanted && wanted !== analysis.report.revision) {
+      throw new ApiError(409, 'report_outdated', 'This repository has changed since this report. Use "Check again" for a review that matches.');
+    }
     const review = await reviews.get(`${target.key}@${analysis.report.revision}`, () => getReview(analysis));
     cacheFor(res, 3600);
     res.json(review);
@@ -79,9 +86,11 @@ const createRouter = () => {
       });
       cacheFor(res, 3600);
       res.send(renderBadge(`${report.score}/100`));
-    } catch {
-      // A README should show a quiet grey badge, never a broken image.
-      cacheFor(res, 60);
+    } catch (error) {
+      // A README should show a quiet grey badge, never a broken image. One
+      // visitor's limit must not be cached for everyone else.
+      if (error.code === 'too_many_requests') res.set('Cache-Control', 'no-store');
+      else cacheFor(res, 60);
       res.send(renderBadge('unavailable', '#64748b'));
     }
   }));

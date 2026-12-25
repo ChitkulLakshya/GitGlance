@@ -157,18 +157,20 @@ const getReport = async (owner, name) => {
   const people = (contributorsRes?.data || [])
     .filter((c) => c.type !== 'Bot' && !isBot(c.login))
     .map((c) => ({ login: c.login, avatarUrl: c.avatar_url, url: c.html_url, commits: c.contributions }));
+  const contributors = { people, capped: contributorsRes?.data?.length === 100 };
   const peopleCommits = people.reduce((sum, c) => sum + c.commits, 0);
   const releases = releasesRes?.data ? releasesRes.data.filter((r) => !r.draft) : null;
   const pulls = summarisePulls(pullsRes?.data);
 
   const result = scoreRepo({
     repo, files, readme, languages, commits, releases, pulls, now,
-    contributors: people,
+    contributors,
     truncated,
     // GitHub finds organisation-wide defaults here that the file list can't show.
     profile: profileRes?.data,
   });
 
+  const context = { readme, manifest, paths: (files || []).map((f) => f.path) };
   const report = {
     repo: {
       fullName: repo.full_name,
@@ -188,8 +190,9 @@ const getReport = async (owner, name) => {
       lastCommitAt: commits.latest || repo.pushed_at,
     },
     ...result,
-    // Changes when any check result does, so an AI review can't outlive its facts.
-    revision: createHash('sha256').update(JSON.stringify(result)).digest('hex').slice(0, 12),
+    // Changes with the check results and the files the AI review reads, so a
+    // review can't outlive what it describes.
+    revision: createHash('sha256').update(JSON.stringify([result, context])).digest('hex').slice(0, 12),
     languages,
     activity: {
       weeks: commits.weeks,
@@ -199,8 +202,8 @@ const getReport = async (owner, name) => {
     contributors: {
       // null when GitHub won't say, as for the very largest repositories.
       count: contributorsRes === undefined ? null : people.length,
-      capped: (contributorsRes?.data || []).length === 100,
-      ...sharedKnowledge(commits, people),
+      capped: contributors.capped,
+      ...sharedKnowledge(commits, contributors),
       top: people.slice(0, 5).map((c) => ({ ...c, share: Math.round((c.commits / peopleCommits) * 1000) / 10 })),
     },
     latestRelease: releases?.[0]
@@ -212,7 +215,7 @@ const getReport = async (owner, name) => {
     analyzedAt: new Date(now).toISOString(),
   };
 
-  return { report, context: { readme, manifest, paths: (files || []).map((f) => f.path) } };
+  return { report, context };
 };
 
 module.exports = { getReport, parseRepo, isValidRepo, isValidLogin };

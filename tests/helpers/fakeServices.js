@@ -89,7 +89,7 @@ const review = {
 
 export const startFakeServices = async (port = 0) => {
   const calls = [];
-  const state = { ai: 'ok', lastPrompt: null };
+  const state = { ai: 'ok', lastPrompt: null, files: {} };
   const pending = {};
 
   const server = createServer((req, res) => {
@@ -115,7 +115,7 @@ export const startFakeServices = async (port = 0) => {
 
     if (path.startsWith('/raw/')) {
       const [, , owner, name, , ...file] = path.split('/');
-      const text = REPOS[`${owner}/${name}`]?.raw?.[file.join('/')];
+      const text = state.files[file.join('/')] ?? REPOS[`${owner}/${name}`]?.raw?.[file.join('/')];
       return send(text == null ? 404 : 200, text ?? 'nope');
     }
 

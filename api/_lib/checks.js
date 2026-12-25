@@ -95,17 +95,15 @@ const absenceFactor = (contributors) => {
 /**
  * Who holds the project up today. A founder who left years ago can still own
  * most of the all-time commits, so recent work decides when there is enough.
- * On a very busy project the commits seen may cover only a few days. That can
- * show that many people share the work, but not that few do.
+ * Two samples can't settle it and give null: commits that cover only a few busy
+ * days, unless they already show three people, and a contributor list cut short.
  */
-const sharedKnowledge = ({ authors, brief }, contributors) => {
-  const factor = absenceFactor(authors);
-  const enough = authors.reduce((sum, a) => sum + a.commits, 0) >= 10;
-  const recent = enough && (!brief || factor >= 3);
-  return {
-    absenceFactor: recent ? factor : absenceFactor(contributors),
-    absenceBasis: recent ? 'recent' : 'all',
-  };
+const sharedKnowledge = ({ authors, brief }, { people, capped }) => {
+  if (authors.reduce((sum, a) => sum + a.commits, 0) >= 10) {
+    const factor = absenceFactor(authors);
+    return { absenceFactor: brief && factor < 3 ? null : factor, absenceBasis: 'recent' };
+  }
+  return { absenceFactor: capped ? null : absenceFactor(people), absenceBasis: 'all' };
 };
 
 const pass = (detail) => ({ status: 'pass', ratio: 1, detail });

@@ -44,6 +44,8 @@ export interface Report {
     count: number;
     capped: boolean;
     absenceFactor: number | null;
+    /** Whether absenceFactor counts the last year (up to 100 commits) or all time. */
+    absenceBasis: "recent" | "all";
     top: { login: string; avatarUrl: string; url: string; commits: number; share: number }[];
   };
   latestRelease: { tag: string; url: string; publishedAt: string } | null;

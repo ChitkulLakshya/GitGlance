@@ -21,7 +21,7 @@ const FACTS: [string, (r: Report) => string][] = [
   ["Commits in the last year", (r) => `${r.activity.complete ? "" : "at least "}${formatCount(r.activity.total)}`],
   ["Last commit", (r) => timeAgo(r.repo.lastCommitAt)],
   ["Contributors", (r) => `${r.contributors.count}${r.contributors.capped ? "+" : ""}`],
-  ["People behind half the commits", (r) => String(r.contributors.absenceFactor ?? "Unknown")],
+  ["People doing half the work", (r) => String(r.contributors.absenceFactor ?? "Unknown")],
   ["License", (r) => r.repo.license ?? "None recognised"],
   ["Latest release", (r) => r.latestRelease?.tag ?? "None"],
   ["Main language", (r) => r.languages[0]?.name ?? "None"],

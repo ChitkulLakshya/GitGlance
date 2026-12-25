@@ -46,6 +46,33 @@ describe('repository report', () => {
     expect((await report('risky')).contributors).toMatchObject({ absenceFactor: 1, absenceBasis: 'all' });
   });
 
+  it('does not blame one person on the strength of a few busy days', async () => {
+    const body = await report('kernel');
+    expect(body.contributors).toMatchObject({ count: null, absenceFactor: null });
+    expect(check(body, 'absence-factor').status).toBe('na');
+    // Where GitHub lists contributors, the whole history decides instead.
+    expect((await report('busy')).contributors).toMatchObject({ absenceFactor: 1, absenceBasis: 'all' });
+  });
+
+  it('counts who wrote the commits, not who merged them', async () => {
+    const body = await report('crowd');
+    expect(body.contributors).toMatchObject({ absenceFactor: 3, absenceBasis: 'recent' });
+    expect(check(body, 'absence-factor').status).toBe('pass');
+  });
+
+  it('tells a repo with no contributors from one GitHub will not count', async () => {
+    expect((await report('empty')).contributors.count).toBe(0);
+    await request(app).get('/api/repos/acme/kernel/review').expect(200);
+    expect(fake.state.lastPrompt.messages[1].content).toContain('an unknown number of contributors');
+  });
+
+  it('gives a check the same ratio whatever else was scored', async () => {
+    const description = async (name) => check(await report(name), 'description');
+    const [a, b] = [await description('flaky'), await description('busy')];
+    expect(a.gain).not.toBe(b.gain);
+    expect(a.ratio).toBe(b.ratio);
+  });
+
   it('flags an archived repo with committed secrets and node_modules', async () => {
     const body = await report('risky');
     expect(body.score).toBeLessThan(20);

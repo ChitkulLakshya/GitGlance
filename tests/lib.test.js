@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { parseTarget, targetPath } from '../src/lib/parse-target';
 import { formatCount, timeAgo } from '../src/lib/format';
-import { toMarkdown } from '../src/lib/report';
+import { differences, toMarkdown } from '../src/lib/report';
 import checks from '../api/_lib/checks.js';
 
 describe('parseTarget', () => {
@@ -43,6 +43,16 @@ describe('missing data', () => {
     const report = { repo: { fullName: 'a/b', stars: 0, license: 'MIT' }, score: 50, categories: [], activity, analyzedAt: '2026-01-01' };
     expect(toMarkdown(report, 'https://x.test')).toContain(text);
   });
+});
+
+describe('comparing reports', () => {
+  const report = (...checks) => ({ categories: [{ checks }] });
+  const partial = { status: 'partial', ratio: 0.5, gain: 4 };
+  it.each([
+    ['another status', { status: 'pass', ratio: 1, gain: 0 }, 1],
+    ['the same status but other points', { ...partial, ratio: 0.8 }, 1],
+    ['the same result, worth more elsewhere', { ...partial, gain: 9 }, 0],
+  ])('%s', (_label, other, count) => expect(differences(report(partial), report(other))).toHaveLength(count));
 });
 
 describe('README reader', () => {

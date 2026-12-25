@@ -6,6 +6,8 @@ export interface Check {
   status: CheckStatus;
   detail: string;
   fix?: string;
+  /** Share of this check's own points it earned, 0 to 1. */
+  ratio: number;
   /** Points the overall score would gain if this check fully passed. */
   gain: number;
 }
@@ -43,7 +45,8 @@ export interface Report {
   languages: { name: string; share: number }[];
   activity: { weeks: { start: string; commits: number }[]; total: number; complete: boolean };
   contributors: {
-    count: number;
+    /** null when GitHub didn't say. */
+    count: number | null;
     capped: boolean;
     absenceFactor: number | null;
     /** Whether absenceFactor counts the last year (up to 100 commits) or all time. */

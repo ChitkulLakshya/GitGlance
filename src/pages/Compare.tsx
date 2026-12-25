@@ -8,6 +8,7 @@ import { useTitle } from "@/hooks/use-title";
 import { Report, reportQuery } from "@/lib/api";
 import { formatCount, timeAgo } from "@/lib/format";
 import { parseTarget } from "@/lib/parse-target";
+import { differences } from "@/lib/report";
 
 const asRepo = (value: string) => {
   const target = parseTarget(value);
@@ -20,7 +21,7 @@ const FACTS: [string, (r: Report) => string][] = [
   ["Open issues and PRs", (r) => formatCount(r.repo.openIssues)],
   ["Commits in the last year", (r) => r.activity.complete ? formatCount(r.activity.total) : r.activity.total ? `At least ${formatCount(r.activity.total)}` : "Unknown"],
   ["Last commit", (r) => timeAgo(r.repo.lastCommitAt)],
-  ["Contributors", (r) => `${r.contributors.count}${r.contributors.capped ? "+" : ""}`],
+  ["Contributors", (r) => r.contributors.count === null ? "Unknown" : `${r.contributors.count}${r.contributors.capped ? "+" : ""}`],
   ["People doing half the work", (r) => String(r.contributors.absenceFactor ?? "Unknown")],
   ["License", (r) => r.repo.license ?? "None recognised"],
   ["Latest release", (r) => r.latestRelease?.tag ?? "None"],
@@ -36,11 +37,7 @@ const headline = (a: Report, b: Report) => {
 };
 
 const Result = ({ a, b }: { a: Report; b: Report }) => {
-  const differing = a.categories.flatMap((c, i) =>
-    c.checks.map((check, j) => ({ a: check, b: b.categories[i].checks[j] })).filter(({ a, b }) =>
-      // Two partial passes can still earn different points.
-      a.status !== b.status || (a.status === "partial" && a.gain !== b.gain)),
-  );
+  const differing = differences(a, b);
   const Names = () => (
     <>
       <span className="flex min-w-0 items-center gap-2"><i aria-hidden className="h-3 w-3 shrink-0 rounded-full bg-primary" /><Link to={`/r/${a.repo.fullName}`} className="truncate font-bold hover:text-primary hover:underline">{a.repo.fullName}</Link></span>

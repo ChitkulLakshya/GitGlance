@@ -51,7 +51,7 @@ const buildPrompt = ({ report, context }) => {
 Check results:
 ${checks}
 
-Facts: ${repo.stars} stars, ${repo.forks} forks, ${repo.openIssues} open issues and pull requests, ${report.activity.complete ? '' : 'at least '}${report.activity.total} commits in the last year, ${report.contributors.count}${report.contributors.capped ? '+' : ''} contributors, last commit ${repo.lastCommitAt}.
+Facts: ${repo.stars} stars, ${repo.forks} forks, ${repo.openIssues} open issues and pull requests, ${report.activity.complete ? '' : 'at least '}${report.activity.total} commits in the last year, ${report.contributors.count ?? 'an unknown number of'}${report.contributors.capped ? '+' : ''} contributors, last commit ${repo.lastCommitAt}.
 Languages: ${report.languages.slice(0, 6).map((l) => `${l.name} ${l.share}%`).join(', ') || 'none detected'}
 
 <repository>

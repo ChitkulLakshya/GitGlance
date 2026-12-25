@@ -82,7 +82,12 @@ This counts test files. It doesn't run them or measure coverage. A Rust project 
 | Published releases | 4 | 3.5 | A release within a year | An older release: 40% | No releases |
 | Shared knowledge | 3 | 2.6 | 3 or more people wrote half of the commits | 2 people: 70%. 1 person: 30% | |
 
-Shared knowledge uses up to 100 of the latest commits from the past year. If fewer than 10 have a human author, it uses all commits. Bots are left out.
+Shared knowledge uses up to 100 of the latest commits from the past year. Bots and merges are left out. It uses all commits ever made instead when:
+
+- fewer than 10 commits are left, or
+- the 100 commits cover less than 30 days and point to only 1 or 2 people. On a very busy project, that says little about who does the work.
+
+If GitHub won't list a repository's contributors either, as with the Linux kernel, the check isn't scored.
 
 ### Community
 

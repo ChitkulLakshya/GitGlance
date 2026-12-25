@@ -8,6 +8,7 @@ import { createServer } from 'node:http';
 const DAY = 86_400_000;
 const iso = (daysAgo) => new Date(Date.now() - daysAgo * DAY).toISOString();
 const commit = (daysAgo, login = 'ada') => ({ author: { login }, commit: { author: { name: login }, committer: { date: iso(daysAgo) } } });
+const merge = (daysAgo, login) => ({ ...commit(daysAgo, login), parents: [{}, {}] });
 const person = (login, contributions, type = 'User') => ({
   login, contributions, type, avatar_url: '/logo.svg', html_url: `https://github.com/${login}`,
 });
@@ -65,6 +66,16 @@ const REPOS = {
   'acme/flaky': {
     repo: repo('acme', 'flaky'), languages: { Go: 10 }, tree: tree(['README.md', 'main.go']), status: { commits: 500 }, contributors: [person('a', 5)], releases: [],
     pulls: [1, 2, 3, 4, 5, 6].map((days) => ({ user: { login: 'ada' }, created_at: iso(10 + days), merged_at: iso(10) })),
+  },
+  // Like the Linux kernel: 100 commits in two days, and GitHub won't list contributors.
+  'acme/kernel': {
+    repo: repo('acme', 'kernel'), languages: { C: 10 }, tree: tree(['main.c']), status: { contributors: 403 }, releases: [],
+    commits: Array.from({ length: 100 }, (_, i) => (i % 2 ? merge(i / 50, 'lead') : commit(i / 50, 'dev'))),
+  },
+  // As busy, but the work is spread out. Merges alone would make it look like one person.
+  'acme/crowd': {
+    repo: repo('acme', 'crowd'), languages: { C: 10 }, tree: tree(['main.c']), contributors: [person('lead', 900), person('dev0', 50)], releases: [],
+    commits: Array.from({ length: 100 }, (_, i) => (i % 2 ? merge(i / 50, 'lead') : commit(i / 50, `dev${i % 10}`))),
   },
   'acme/private': { repo: repo('acme', 'private', { private: true }) },
 };
@@ -135,7 +146,7 @@ export const startFakeServices = async (port = 0) => {
       pending[key] = (pending[key] || 0) + 1;
       return pending[key] <= (data.statsPending || 0) ? send(202, {}) : send(200, data.stats);
     }
-    if (rest === '/contributors') { if (data.contributors) return send(200, data.contributors); res.writeHead(204); return res.end(); }
+    if (rest === '/contributors') { if (data.status?.contributors) return send(data.status.contributors, {}); if (data.contributors) return send(200, data.contributors); res.writeHead(204); return res.end(); }
     if (rest === '/releases') return send(200, data.releases || []);
     if (rest === '/pulls') return send(200, data.pulls || []);
     return send(404, {});

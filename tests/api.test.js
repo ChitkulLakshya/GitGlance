@@ -19,6 +19,7 @@ beforeEach(() => {
   fake.calls.length = 0;
   fake.state.ai = 'ok';
   fake.state.files = {};
+  fake.state.facts = {};
   process.env.GROQ_API_KEY = 'gsk_test';
 });
 
@@ -223,13 +224,24 @@ describe('AI review', () => {
       expect(res.headers['cache-control']).toBe('no-store');
       expect(fake.calls.some((c) => c.includes('chat/completions'))).toBe(false);
     });
-    it('notices a README edit that changes no score', async () => {
+    it.each([
+      ['README', () => editReadme()],
+      ['description', () => (fake.state.facts = { description: 'Keeps other things tidy' })],
+    ])('notices a %s edit that changes no score', async (_what, edit) => {
       const before = await report('healthy');
-      editReadme();
+      edit();
       app = createApp();
       const after = await report('healthy');
       expect(after.categories).toEqual(before.categories);
       expect(after.revision).not.toBe(before.revision);
+    });
+    it('ignores a new star', async () => {
+      const before = await report('healthy');
+      fake.state.facts = { stargazers_count: 12841 };
+      app = createApp();
+      const after = await report('healthy');
+      expect(after.repo.stars).toBe(12841);
+      expect(after.revision).toBe(before.revision);
     });
     it('catches up when this server holds the older report', async () => {
       await report('healthy');

@@ -190,9 +190,9 @@ const getReport = async (owner, name) => {
       lastCommitAt: commits.latest || repo.pushed_at,
     },
     ...result,
-    // Changes with the check results and the files the AI review reads, so a
-    // review can't outlive what it describes.
-    revision: createHash('sha256').update(JSON.stringify([result, context])).digest('hex').slice(0, 12),
+    // Changes with everything the AI review reads except plain counts such as
+    // stars, which would ask for a new review on every visit to a busy repo.
+    revision: createHash('sha256').update(JSON.stringify([result, repo.description, languages, context])).digest('hex').slice(0, 12),
     languages,
     activity: {
       weeks: commits.weeks,

@@ -89,7 +89,7 @@ const review = {
 
 export const startFakeServices = async (port = 0) => {
   const calls = [];
-  const state = { ai: 'ok', lastPrompt: null, files: {} };
+  const state = { ai: 'ok', lastPrompt: null, files: {}, facts: {} };
   const pending = {};
 
   const server = createServer((req, res) => {
@@ -138,7 +138,7 @@ export const startFakeServices = async (port = 0) => {
     if (key === 'acme/broken') return send(500, {});
     const data = REPOS[key];
     if (!data) return send(404, {});
-    if (!rest) return send(200, data.repo);
+    if (!rest) return send(200, { ...data.repo, ...state.facts });
     if (rest === '/languages') return send(200, data.languages || {});
     if (rest.startsWith('/git/trees/')) return data.status?.tree ? send(data.status.tree, {}) : send(200, data.tree);
     if (rest === '/commits') return data.status?.commits ? send(data.status.commits, {}) : send(200, data.commits);

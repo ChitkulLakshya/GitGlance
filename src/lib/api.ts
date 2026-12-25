@@ -39,7 +39,7 @@ export interface Report {
     lastCommitAt: string | null;
   };
   score: number;
-  /** Changes with the check results and the files the AI review reads. */
+  /** Changes with what the AI review reads, apart from counts such as stars. */
   revision: string;
   categories: Category[];
   languages: { name: string; share: number }[];

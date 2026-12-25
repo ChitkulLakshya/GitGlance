@@ -87,6 +87,7 @@ Shared knowledge uses up to 100 of the latest commits from the past year. Bots a
 It isn't scored when:
 
 - the 100 commits cover less than 30 days and point to only 1 or 2 people. On a very busy project, that says little about who does the work.
+- the 100 commits cover less than 30 days and fewer than 10 are left without bots and merges.
 - it needs the all-time totals, but GitHub lists 100 or more people. GitGlance reads only the first 100, so it can't tell what half of the work is.
 
 ### Community

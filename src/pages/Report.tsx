@@ -97,7 +97,7 @@ const FixFirst = ({ report }: { report: ReportData }) => {
 
 const People = ({ report }: { report: ReportData }) => {
   const { count, capped, top, absenceFactor, absenceBasis } = report.contributors;
-  const work = absenceBasis === "recent" ? "the last year's commits" : "all commits";
+  const work = absenceBasis === "recent" ? "recent commits" : "all commits";
   return (
     <section aria-labelledby="people">
       <h2 id="people" className="section-title">{count ? `${count}${capped ? "+" : ""} ${count === 1 ? "contributor" : "contributors"}` : "Contributors"}</h2>

@@ -182,7 +182,7 @@ const buildChecks = (facts) => {
       : releaseAge <= 365 ? pass(`${latestRelease.tag_name}, ${ago(releaseAge)}.`)
       : partial(0.4, `${latestRelease.tag_name}, ${ago(releaseAge)}.`, 'Publish a new release for the changes since the last one.'));
   const { absenceFactor: factor, absenceBasis } = sharedKnowledge(commits.authors, contributors);
-  const work = absenceBasis === 'recent' ? "the last year's commits" : 'all commits';
+  const work = absenceBasis === 'recent' ? 'recent commits' : 'all commits';
   add('maintenance', 'absence-factor', 'Shared knowledge', 3,
     factor === null ? na('No contributor data.')
       : factor >= 3 ? pass(`${factor} people wrote half of ${work}.`)

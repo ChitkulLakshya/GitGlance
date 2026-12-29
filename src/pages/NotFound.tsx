@@ -1,22 +1,13 @@
-import { useLocation } from "react-router-dom";
-import { useEffect } from "react";
+import { Link } from "react-router-dom";
+import { useTitle } from "@/hooks/use-title";
 
 const NotFound = () => {
-  const location = useLocation();
-
-  useEffect(() => {
-    console.error("404 Error: User attempted to access non-existent route:", location.pathname);
-  }, [location.pathname]);
-
+  useTitle("Page not found");
   return (
-    <div className="flex min-h-screen items-center justify-center bg-muted">
-      <div className="text-center">
-        <h1 className="mb-4 text-4xl font-bold">404</h1>
-        <p className="mb-4 text-xl text-muted-foreground">Oops! Page not found</p>
-        <a href="/" className="text-primary underline hover:text-primary/90">
-          Return to Home
-        </a>
-      </div>
+    <div className="page max-w-2xl py-20 sm:py-28">
+      <h1 className="text-3xl font-extrabold tracking-tight sm:text-4xl">Page not found</h1>
+      <p className="mt-4 text-lg text-muted-foreground">This address doesn't lead anywhere. To check a repository, search for it by owner/repo.</p>
+      <Link to="/" className="btn-primary mt-8 h-11 px-5">Go to search</Link>
     </div>
   );
 };
